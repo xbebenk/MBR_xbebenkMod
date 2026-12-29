@@ -14,35 +14,38 @@
 ; Example .......: No
 ; ===============================================================================================================================
 
-Func VillageReport($bBypass = False, $bSuppressLog = False)
-	
-	Switch $bBypass
-		Case False
-			If Not $bSuppressLog Then SetLog("Village Report", $COLOR_INFO)
-		Case True
-			If Not $bSuppressLog Then SetLog("Updating Village Resource Values", $COLOR_INFO)
-		Case Else
-			If Not $bSuppressLog Then SetLog("Village Report Error, You have been a BAD programmer!", $COLOR_ERROR)
-	EndSwitch
-	
+Func VillageReport($bSuppressLog = False)
+	checkmainscreen(True, False, "VillageReport")
+	SetLog("Village Report:", $COLOR_INFO)
 	getBuilderCount($bSuppressLog) ; update builder data
 	
+	Local $i = 0
+	While IsHeroJourneyPopUp()
+		$i += 1
+		SetLog("Wait Hero Journey Popup #" & $i, $COLOR_ACTION)
+		If _Sleep(1500) Then Return
+	Wend
+	
 	If _CheckPixel($aVillageHasDarkElixir, $g_bCapturePixel) Then ; check if the village have a Dark Elixir Storage
-		$g_aiCurrentLoot[$eLootGold] = getResourcesMainScreen(690, 23)
-		$g_aiCurrentLoot[$eLootElixir] = getResourcesMainScreen(690, 74)
-		$g_aiCurrentLoot[$eLootDarkElixir] = getResourcesMainScreen(690, 123)
-		$g_iGemAmount = getResourcesMainScreen(730, 171)
-		If Not $bSuppressLog Then SetLog(" [G]: " & _NumberFormat($g_aiCurrentLoot[$eLootGold]) & " [E]: " & _NumberFormat($g_aiCurrentLoot[$eLootElixir]) & " [D]: " & _NumberFormat($g_aiCurrentLoot[$eLootDarkElixir]) & " [GEM]: " & _NumberFormat($g_iGemAmount), $COLOR_SUCCESS)
+		$g_aiCurrentLoot[$eLootGold] = getResourcesMainScreen(690, 22)
+		$g_aiCurrentLoot[$eLootElixir] = getResourcesMainScreen(690, 59)
+		$g_aiCurrentLoot[$eLootDarkElixir] = getResourcesMainScreen(690, 96)
+		$g_iGemAmount = getResourcesMainScreen(730, 133)
+		If Not $bSuppressLog Then SetLog("[Builder]:" & $g_iFreeBuilderCount & "/" & $g_iTotalBuilderCount, $COLOR_SUCCESS)
+		If Not $bSuppressLog Then SetLog("[G]:" & _NumberFormat($g_aiCurrentLoot[$eLootGold]) & " [E]:" & _NumberFormat($g_aiCurrentLoot[$eLootElixir]) & " [D]:" & _NumberFormat($g_aiCurrentLoot[$eLootDarkElixir]) & " [GEM]:" & _NumberFormat($g_iGemAmount), $COLOR_SUCCESS)
 	Else
-		$g_aiCurrentLoot[$eLootGold] = getResourcesMainScreen(690, 23)
-		$g_aiCurrentLoot[$eLootElixir] = getResourcesMainScreen(690, 74)
-		$g_iGemAmount = getResourcesMainScreen(730, 123)
-		If Not $bSuppressLog Then SetLog(" [G]: " & _NumberFormat($g_aiCurrentLoot[$eLootGold]) & " [E]: " & _NumberFormat($g_aiCurrentLoot[$eLootElixir]) & " [GEM]: " & _NumberFormat($g_iGemAmount), $COLOR_SUCCESS)
+		$g_aiCurrentLoot[$eLootGold] = getResourcesMainScreen(690, 22)
+		$g_aiCurrentLoot[$eLootElixir] = getResourcesMainScreen(690, 59)
+		$g_iGemAmount = getResourcesMainScreen(730, 85)
+		If Not $bSuppressLog Then SetLog("[Builder]:" & $g_iFreeBuilderCount & "/" & $g_iTotalBuilderCount, $COLOR_SUCCESS)
+		If Not $bSuppressLog Then SetLog("[G]:" & _NumberFormat($g_aiCurrentLoot[$eLootGold]) & " [E]:" & _NumberFormat($g_aiCurrentLoot[$eLootElixir]) & " [GEM]:" & _NumberFormat($g_iGemAmount), $COLOR_SUCCESS)
 		If ProfileSwitchAccountEnabled() Then $g_aiCurrentLoot[$eLootDarkElixir] = "" ; prevent applying Dark Elixir of previous account to current account
 	EndIf
 	
-	If $bBypass = False Then ; update stats
-		UpdateStats()
-	EndIf
+	UpdateStats()
 	
 EndFunc   ;==>VillageReport
+
+Func IsHeroJourneyPopUp() 
+	If _ColorCheck(_GetPixelColor(830, 537, True), Hex(0x6E5D55, 6), 20, Default, "Hero Journey popup") Then Return True
+EndFunc

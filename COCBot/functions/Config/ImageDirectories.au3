@@ -21,6 +21,7 @@ Global Const $g_sImgWelcomeBackReward = @ScriptDir & "\imgxml\Windows\WelcomeBac
 #Region Obstacles
 Global Const $g_sImgAnyoneThere = @ScriptDir & "\imgxml\other\AnyoneThere\"
 Global Const $g_sImgSurvey = @ScriptDir & "\imgxml\other\Survey\"
+Global Const $g_sImgContinue = @ScriptDir & "\imgxml\other\Continue\"
 Global Const $g_sImgClanRush = @ScriptDir & "\imgxml\other\ClanRush\"
 Global Const $g_sImgPersonalBreak = @ScriptDir & "\imgxml\other\Break\"
 Global Const $g_sImgAnotherDevice = @ScriptDir & "\imgxml\other\Device\"
@@ -51,12 +52,9 @@ Global $g_sImgDailyReward = @ScriptDir & "\imgxml\Resources\DailyChallenge\"
 Global $g_sImgDailyRewardItems = @ScriptDir & "\imgxml\Resources\DailyChallenge\RewardsItems\"
 Global $g_sImgTreasuryFull = @ScriptDir & "\imgxml\Resources\Treasury"
 Global $g_sImgShield = @ScriptDir & "\imgxml\Resources\Shield\"
-Global $g_sImgBlackSmith = @ScriptDir & "\imgxml\Buildings\Blacksmith\"
 Global $g_sImgBuilderHut = @ScriptDir & "\imgxml\Buildings\BuilderHut\"
-Global $g_sImgPetHouse = @ScriptDir & "\imgxml\Buildings\PetHouse\"
 Global $g_sImgClanCastle = @ScriptDir & "\imgxml\Buildings\ClanCastle"
 Global $g_sImgLaboratory = @ScriptDir & "\imgxml\Buildings\Laboratory\"
-Global $g_sImgLabAssistant = @ScriptDir & "\imgxml\Research\Laboratory\LabAssistant\"
 Global $g_sImgBoat = @ScriptDir & "\imgxml\Boat\Main\"
 Global $g_sImgZoomOutDir = @ScriptDir & "\imgxml\village\"
 Global $g_sImgCheckWallDir = @ScriptDir & "\imgxml\Walls"
@@ -68,6 +66,7 @@ Global $g_sImgAchievementsMainScreen = @ScriptDir & "\imgxml\AchievementRewards\
 Global $g_sImgAchievementsMyProfile = @ScriptDir & "\imgxml\AchievementRewards\MyProfile*"
 Global $g_sImgAchievementsClaimReward = @ScriptDir & "\imgxml\AchievementRewards\ClaimButton"
 Global $g_sImgCollectReward = @ScriptDir & "\imgxml\Resources\ClaimReward"
+Global $g_sImgBackpack = @ScriptDir & "\imgxml\FreeMagicItems\Backpack\"
 Global $g_sImgTrader = @ScriptDir & "\imgxml\FreeMagicItems\TraderIcon\"
 Global $g_sImgTraderWindow = @ScriptDir & "\imgxml\FreeMagicItems\TraderWindow\"
 Global $g_sImgTraderGems = @ScriptDir & "\imgxml\FreeMagicItems\Gems\"
@@ -81,13 +80,30 @@ Global $g_sImgAnySpell = @ScriptDir & "\imgxml\Research\Laboratory\AllSpell\"
 Global $g_sImgAnySiege = @ScriptDir & "\imgxml\Research\Laboratory\AllSiege\"
 Global $g_sImgResIcon = @ScriptDir & "\imgxml\Research\ResIcon\"
 Global $g_sImgResourcePotion = @ScriptDir & "\imgxml\Research\Potion\"
+
 Global $g_sImgBooks = @ScriptDir & "\imgxml\Research\Books\"
-Global $g_sImgUpgradeWallElix = @ScriptDir & "\imgxml\imglocbuttons\WallElix*.xml"
-Global $g_sImgUpgradeWallGold = @ScriptDir & "\imgxml\imglocbuttons\WallGold*.xml"
-Global $g_sImgHeroEquipement = @ScriptDir & "\imgxml\Research\Blacksmith\"
-Global $g_sImgEquipmentResearch = @ScriptDir & "\imgxml\Research\Blacksmith\Equipment\"
-Global $g_sImgEquipmentNew = @ScriptDir & "\imgxml\Research\Blacksmith\New\New*"
-Global $g_sImgEquipmentRedZero = @ScriptDir & "\imgxml\Research\Blacksmith\RedZero\"
+
+#EndRegion
+
+#Region New AutoUpgrade
+Global $g_sImgUpgradeListCorner  = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Corner\"
+
+;Building & Heroes AutoUpgrade
+Global $g_sImgUpgradeMenu = @ScriptDir & "\imgxml\Resources\AutoUpgrade\UpgradeMenu\" ; Upgrade menu Header text : "Building & Heroes"
+Global $g_sImgBuilderApprentice = @ScriptDir & "\imgxml\Resources\AutoUpgrade\BuilderApprentice\"
+
+;Laboratory
+Global $g_sImgLabMenu = @ScriptDir & "\imgxml\Research\Laboratory\LabMenu\" ; Upgrade menu Header text : "Army Upgrades"
+Global $g_sImgLabAssistant = @ScriptDir & "\imgxml\Research\Laboratory\LabAssistant\"
+
+;Blacksmith
+Global $g_sImgEquipmentMenu = @ScriptDir & "\imgxml\Research\Blacksmith\EquipmentMenu\" ; Upgrade menu Header text : "Hero Equipment"
+Global $g_sImgEquipmentEquipped  = @ScriptDir & "\imgxml\Research\Blacksmith\Equipped\" 
+
+;PetHouse
+Global $g_sImgPetHouseMenu = @ScriptDir & "\imgxml\Research\PetHouse\PetHouseMenu\"
+Global $g_sImgPetHouseAssigned  = @ScriptDir & "\imgxml\Research\PetHouse\Assigned\" 
+Global $g_sImgPetPotion = @ScriptDir & "\imgxml\Research\Pethouse\Potion\"
 #EndRegion
 
 #Region Clan Capital
@@ -176,8 +192,6 @@ Global $g_sImgAUpgradeObstGear = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Obs
 Global $g_sImgAUpgradeZero = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Zero"
 Global $g_sImgAUpgradeUpgradeBtn = @ScriptDir & "\imgxml\Resources\AutoUpgrade\UpgradeButton"
 Global $g_sImgAUpgradeRes = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Resources"
-Global $g_sImgAUpgradeEndBoost = @ScriptDir & "\imgxml\Resources\AutoUpgrade\EndBoost\EndBoost*"
-Global $g_sImgAUpgradeEndBoostOKBtn = @ScriptDir & "\imgxml\Resources\AutoUpgrade\EndBoost\EndBoostOKBtn*"
 Global $g_sImgAUpgradeGreenZone = @ScriptDir & "\imgxml\Resources\AutoUpgrade\GreenZone\"
 Global $g_sImgAUpgradeWall = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Wall\"
 Global $g_sImgWallUpgradeGold = @ScriptDir & "\imgxml\Resources\AutoUpgrade\WallUpgradeGold\"
@@ -194,10 +208,10 @@ Global $g_sImgShopArmy = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Shop\Army\"
 Global $g_sImgShopResources = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Shop\Resources\"
 Global $g_sImgShopDefenses = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Shop\Defenses\"
 Global $g_sImgShopTraps = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Shop\Traps\"
-Global $g_sImgBuilderMenu = @ScriptDir & "\imgxml\Resources\AutoUpgrade\BuilderMenu\"
 Global $g_sImgHeroHall = @ScriptDir & "\imgxml\Resources\AutoUpgrade\HeroHall\"
 Global $g_sImgBuilderPotion = @ScriptDir & "\imgxml\Resources\AutoUpgrade\Potion\"
 Global $g_sImgHeroBooks = @ScriptDir & "\imgxml\Resources\AutoUpgrade\HeroBooks\"
+
 #EndRegion
 
 #Region Auto Upgrade Builder Base
@@ -208,6 +222,7 @@ Global $g_sImgGreenCheckBB = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUp
 Global $g_sImgBBResourceIcon = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\BBResourceIcon\"
 Global $g_sImgBBUpgradeWindowButton = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\Upgrade\UpgradeWindowButton\"
 Global $g_sImgBBBuilderMenu = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\BuilderMenu\"
+Global $g_sImgStarLabMenu = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\StarLabMenu\"
 Global $g_sImgShopArmyBB = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\ShopBB\Army\"
 Global $g_sImgShopResourcesBB = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\ShopBB\Resources\"
 Global $g_sImgShopDefensesBB = @ScriptDir & "\imgxml\Resources\BuildersBase\AutoUpgrade\ShopBB\Defenses\"
@@ -238,6 +253,7 @@ Global $g_sImgSlash = @ScriptDir & "\imgxml\Train\Slash\"
 #Region Attack
 Global $g_sImgAttackBarDir = @ScriptDir & "\imgxml\AttackBar"
 Global $g_sImgNextButton = @ScriptDir & "\imgxml\Attack\Search\NextButton\"
+Global $g_sImgReturnHomeChest = @ScriptDir & "\imgxml\Attack\Search\ReturnHomeChest\"
 Global $g_sImgSwitchSiegeMachine = @ScriptDir & "\imgxml\Switch\SiegeMachines\"
 Global $g_sImgSwitchSiegeButton = @ScriptDir & "\imgxml\Switch\SiegeButton\"
 Global $g_sImgSwitchWardenMode = @ScriptDir & "\imgxml\Switch\WardenMode\"

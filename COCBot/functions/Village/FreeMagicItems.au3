@@ -341,10 +341,9 @@ Func SellFullMagicItem($MagicItem = "", $Amount = 0)
 EndFunc
 
 Func SellMagicItem($bTest = False)
-	ClickAway()
-	If _Sleep(500) Then Return
 	If Not $g_bChkEnableSellMagicItem Then Return
 	SetLog("Checking for Sell Magic Items", $COLOR_INFO)
+	CheckMainScreen()
 	If Not OpenMagicItemWindow() Then Return
 	Local $sReadItemCount, $asReadItemCount, $Count, $MaxCount
 	
@@ -400,55 +399,31 @@ Func SellMagicItem($bTest = False)
 	;Return $aMagic
 EndFunc
 
-Func OpenMagicItemWindow()
+Func OpenMagicItemWindow($bOpenBuilderMenu = True)
 	Local $bRet = False
-	Local $bLocateTH = False
-	Click($g_aiTownHallPos[0], $g_aiTownHallPos[1])
-	If _Sleep(500) Then Return
 	
-	If Not $g_bRunState Then Return
-	Local $BuildingInfo = BuildingInfo()
-	If $BuildingInfo[1] = "Town Hall" Then
-		SetLog("Opening Magic Item Window", $COLOR_ACTION)
-		If ClickB("MagicItem") Then
+	If $bOpenBuilderMenu Then 
+		OpenMainBuilder()
+		If _Sleep(1000) Then Return
+	EndIf
+	
+	If QuickMIS("BC1", $g_sImgBuilderPotion, 440, 620, 460, 640) Then
+		Click($g_iQuickMISX, $g_iQuickMISY, 1, 0, "Click Magic Item")
+		If _Sleep(1000) Then Return
+		If IsMagicItemWindowOpen() Then
 			$bRet = True
+		Else
+			SetLog("Open Magic Item Window failed", $COLOR_DEBUG2)
 		EndIf
-	Else
-		$bLocateTH = True
-		ClickAway()
-		If _Sleep(500) Then Return
-	EndIf
-	
-	If Not $g_bRunState Then Return
-	If $bLocateTH Then
-		If SearchTH(True, False) Then 
-			If _Sleep(500) Then Return
-			If ClickB("MagicItem") Then
-				$bRet = True
-			Else 
-				$bRet = False
-			EndIf
-		EndIf
-	EndIf
-	If Not IsMagicItemWindowOpen() Then 
-		$bRet = False
-		SetLog("Open Magic Item Window failed", $COLOR_DEBUG2)
 	EndIf
 	Return $bRet
 EndFunc
 
 Func IsMagicItemWindowOpen()
 	Local $bRet = False
-	For $i = 1 To 10
-		If QuickMis("BC1", $g_sImgGeneralCloseButton, 650, 125, 750, 210) Then
-			$bRet = True
-			ExitLoop
-		Else
-			SetDebugLog("Waiting for FreeMagicWindowOpen #" & $i, $COLOR_ACTION)
-		EndIf
-		If _Sleep(250) Then Return
-	Next
-	If _Sleep(200) Then Return
+	If WaitforPixel(810, 174, 811, 174, "DB2125", 20, 2) Then ;red x close button
+		$bRet = True
+	EndIf
 	Return $bRet
 EndFunc
 
@@ -480,11 +455,11 @@ Func UseFreeMagicItem()
 		SetLog("Magic Box Found, checking items", $COLOR_ACTION)
 		$x = $g_iQuickMISX
 		$y = $g_iQuickMISY
-		If _PixelSearch($x + 23, $y - 11, $x + 24, $y - 10, Hex(0xE41528, 6), 20, 1, "Check Red Item Count") Or _PixelSearch($x + 23, $y - 9, $x + 24, $y - 8, Hex(0xCB1429, 6), 20, 1, "Check Red Item Count") Then
+		If _PixelSearch($x + 25, $y - 13, $x + 26, $y - 12, Hex(0xC81C36, 6), 20, 1, "Check Red Item Count") Or _PixelSearch($x + 28, $y - 12, $x + 27, $y - 11, Hex(0xCB1429, 6), 20, 1, "Check Red Item Count") Then
 			Click($x, $y)
-			If _Sleep(500) Then Return
+			If _Sleep(1000) Then Return
 			SetLog("Free Magic Item Found, Try to Use", $COLOR_ACTION)
-			If QuickMIS("BC1", $g_sImgMagicItemBox, 300, 560, 650, 580) Then
+			If QuickMIS("BC1", $g_sImgMagicItemBox, 400, 475, 650, 520) Then
 				$x = $g_iQuickMISX + 15
 				$y = $g_iQuickMISY + 40
 				Click($x, $y)

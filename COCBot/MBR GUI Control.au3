@@ -38,7 +38,6 @@ Global $g_hFrmBot_WNDPROC_ptr = 0
 #include "GUI\MBR GUI Control Collectors.au3"
 #include "GUI\MBR GUI Control Attack Standard.au3"
 #include "GUI\MBR GUI Control Attack Scripted.au3"
-#include "GUI\MBR GUI Control Achievements.au3"
 #include "GUI\MBR GUI Control Notify.au3"
 #include "GUI\MBR GUI Control Child Upgrade.au3"
 #include "GUI\MBR GUI Control Donate.au3"
@@ -483,7 +482,7 @@ Func GUIControl_WM_COMMAND($hWind, $iMsg, $wParam, $lParam)
 			EndIf
 		Case $g_hLblMyBotURL, $g_hLblForumURL
 			; Handle open URL when label fires the event normally
-			OpenURL_Label($nID)		
+			OpenURL_Label($nID)
 		Case $g_hLblDonate
 			; Donate URL is not in text nor tooltip
 			ShellExecute("https://www.paypal.com/ncp/payment/Z774L28DTKM5E")
@@ -1186,7 +1185,7 @@ Func BotGuiModeToggle()
 			CreateSplashScreen() ; Create splash window
 
 			CreateMainGUIControls(True)
-			
+
 			; refresh tab states
 			tabBot()
 			tabDONATE()
@@ -1225,7 +1224,7 @@ Func BotGuiModeToggle()
 
 	; move bottom controls
 	WinMove2($g_hFrmBotBottom, "", 0, $_GUI_MAIN_HEIGHT - $_GUI_BOTTOM_HEIGHT + $_GUI_MAIN_TOP - 25 - 12, -1, -1, 0, 0, False)
-	
+
 	; resize windows
 	Local $xComp = $g_aFrmBotPosInit[2] - $_GUI_MAIN_WIDTH_OLD
 	Local $yComp = $g_aFrmBotPosInit[3] + $g_aFrmBotPosInit[7] - $_GUI_MAIN_HEIGHT_OLD
@@ -1292,7 +1291,7 @@ EndFunc   ;==>BotCloseRequestProcessed
 
 Func BotClose($SaveConfig = Default, $bExit = True)
 	If $SaveConfig = Default Then $SaveConfig = IsBotLaunched()
-	
+
 	$g_bRunState = False
 	$g_bBotPaused = False
 	ResumeAndroid()
@@ -1355,7 +1354,7 @@ Func BotMinimizeRestore($bMinimize, $sCaller, $iForceUpdatingWhenMinimized = Fal
 			$siStayMinimizedMillis = $iStayMinimizedMillis
 			$shStayMinimizedTimer = __TimerInit()
 		EndIf
-		
+
 		If $g_bAndroidEmbedded = True And $g_bChkBackgroundMode = False Then
 			; don't minimize bot when embedded and background mode is off
 			Return False
@@ -1631,18 +1630,6 @@ Func SetTime($bForceUpdate = False)
 		Else
 			GUICtrlSetData($g_hLbLLabTime, "")
 			$g_sLabUpgradeTime = ""
-		EndIf
-	EndIf
-
-	If _DateIsValid($g_sPetUpgradeTime) Then
-		Local $iPetTime = _DateDiff("s", _NowCalc(), $g_sPetUpgradeTime) * 1000
-		If $iPetTime > 0 Then
-			_TicksToDay($iPetTime, $day, $hour, $min, $sec)
-			GUICtrlSetData($g_hLbLPetTime, $day > 0 ? StringFormat("%2ud %02i:%02i", $day, $hour, $min) : StringFormat("%02i:%02i:%02i", $hour, $min, $sec))
-			GUICtrlSetColor($g_hLbLPetTime, $day > 0 ? $COLOR_GREEN : $COLOR_ORANGE)
-		Else
-			GUICtrlSetData($g_hLbLPetTime, "")
-			$g_sPetUpgradeTime = ""
 		EndIf
 	EndIf
 
@@ -2060,7 +2047,7 @@ Func Bind_ImageList($nCtrl, ByRef $hImageList)
 		Case $g_hGUI_BB_TAB
 			; the icons for BuilderBase tab
 			Local $aIconIndex = [$eIcnClockTower, $eIcnTroops]
-			
+
 		Case $g_hGUI_BOT_TAB
 			; the icons for Bot tab
 			Local $aIconIndex = [$eIcnOptions, $eIcnAndroid, $eIcnProfile, $eIcnProfile, $eIcnGold]

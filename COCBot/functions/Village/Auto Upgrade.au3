@@ -12,168 +12,360 @@
 ; Link ..........: https://www.mybot.run
 ; Example .......: ---
 ;================================================================================================================================
-
-Global $g_iXFindUpgrade = 300
+Global $g_bFoundNewUpgrade = False
 
 Func AutoUpgrade($bTest = False, $bUpgradeLowCost = False)
 	Local $bWasRunState = $g_bRunState
 	$g_bRunState = True
-	Local $Result = SearchUpgrade($bTest, $bUpgradeLowCost)
+	$g_bFoundNewUpgrade = False
+	Local $Result = SearchUpgrade($bTest)
 	$g_bRunState = $bWasRunState
 	Return $Result
 EndFunc
 
-Func AutoUpgradeCheckBuilder($bTest = False)
+Func AutoUpgradeCheckResource()
 	Local $bRet = False
 
-	VillageReport(False, True) ;check available builder and resource (Gold,Elix,DE)
-	If Not $g_bRunState Then Return
-	If $g_aiCurrentLoot[$eLootGold] < 1000 Then Return False
-	
+	Local $sBuilderInfo = getBuildersOnMenu()
+	If StringInStr($sBuilderInfo, "#") > 0 Then ; check for valid OCR read
+		Local $aGetBuilders = StringSplit($sBuilderInfo, "#", $STR_NOCOUNT) ; Split into free and total builder strings
+		$g_iFreeBuilderCount = Int($aGetBuilders[0]) ; update global values
+		$g_iTotalBuilderCount = Int($aGetBuilders[1])
+	Else
+		SetLog("Fail to read builder count", $COLOR_DEBUG1)
+		Return False
+	EndIf
+
 	;Check if free builder is goblin builder
-	If _ColorCheck(_GetPixelColor(413, 43, True), Hex(0xFFAD62, 6), 20, Default, "AutoUpgradeCheckBuilder") Then
+	If $g_iFreeBuilderCount = 1 And Not _ColorCheck(_GetPixelColor(548, 606, True), Hex(0xD79146, 6), 20, Default, "AutoUpgradeCheckBuilder") Then
 		SetLog("AutoUpgradeCheckBuilder, Free Builder = 1, Goblin Builder!", $COLOR_DEBUG2)
 		$g_iFreeBuilderCount = 0
-		$bRet = False
-	EndIf
-	
-	;Check if there is a free builder for Auto Upgrade
-	If $g_iFreeBuilderCount > 0 Then $bRet = True ;builder available
-
-	Local $iWallReserve = $g_bUpgradeWallSaveBuilder ? 1 : 0
-	If $g_iFreeBuilderCount - $iWallReserve - ReservedBuildersForHeroes() < 1 Then ;check builder reserve on wall and hero upgrade
-		SetLog("FreeBuilder=" & $g_iFreeBuilderCount & ", Reserved (ForHero=" & $g_iHeroReservedBuilder & " ForWall=" & $iWallReserve & ")", $COLOR_INFO)
-		If Not $g_bSkipWallReserve And Not $g_bUpgradeLowCost Then
-			SetLog("No builder available. Skipping Auto Upgrade!", $COLOR_DEBUG2)
-			$bRet = False
-		EndIf
 	EndIf
 
-	If ($g_bSkipWallReserve Or $g_bUpgradeLowCost) And $g_iFreeBuilderCount > 0 Then
-		SetLog("CheckBuilder: " & ($g_bUpgradeLowCost ? "Upgrade remain time > 1day" : "Upgrade remain time < 24h"), $COLOR_DEBUG2)
-		$bRet = True
-	EndIf
-	
-	If Not $g_bRunState Then Return
-	If $bTest Then ;for testing, bypass
-		$g_iFreeBuilderCount = 1
-		$bRet = True
-	EndIf
-	
 	If Not $bRet And $g_iFreeBuilderCount = 0 Then
-		ClickMainBuilder()
 		CheckBuilderPotion()
-		If $g_iTownHallLevel >= 9 Then
-			If _Sleep(500) Then Return
-			If QuickMIS("BC1", $g_sImgBuilderMenu, 290, 105, 445, 140) Then
+	EndIf
+
+	$g_aiCurrentLoot[$eLootGold] = getResourcesMainScreen(350, 22)
+	$g_aiCurrentLoot[$eLootElixir] = getResourcesMainScreen(350, 59)
+	$g_aiCurrentLoot[$eLootDarkElixir] = getResourcesMainScreen(350, 96)
+
+	SetLog("[Builder]:" & $g_iFreeBuilderCount & "/" & $g_iTotalBuilderCount, $COLOR_SUCCESS)
+	SetLog("[G]:" & _NumberFormat($g_aiCurrentLoot[$eLootGold]) & " [E]:" & _NumberFormat($g_aiCurrentLoot[$eLootElixir]) & " [D]:" & _NumberFormat($g_aiCurrentLoot[$eLootDarkElixir]), $COLOR_SUCCESS)
+	SetDebugLog("AutoUpgradeCheckResource: " & String(True))
+	Return True
+
+EndFunc
+
+Func CheckBuilderApprentice()
+	Local $bRet = False
+	If Not _ColorCheck(_GetPixelColor(507, 71, True), Hex(0x6FB131, 6), 20, Default, "Green Bar Progress upgrade") Then Return $bRet
+	
+	If $g_iTownHallLevel >= 9 Then
+		SetLog("Checking BuilderApprentice", $COLOR_INFO)
+		If QuickMIS("BC1", $g_sImgBuilderApprentice, 450, 200, 495, 245) Then ; check apprentice icon
+			If QuickMIS("BC1", $g_sImgBuilderApprentice, 425, 220, 450, 230) Then ; check available text
+				SetLog("BuilderApprentice Available", $COLOR_INFO)
 				Click($g_iQuickMISX, $g_iQuickMISY)
 				If _Sleep(500) Then Return
-				If WaitForPixel(830, 130, 831, 131, Hex(0x635550, 6), 10, 2, "BuilderApprentice") Then
+				If WaitForPixel(830, 130, 831, 131, Hex(0x635550, 6), 10, 2, "BuilderApprentice Window") Then
 					If QuickMIS("BC1", $g_sImgLabAssistant, 720, 270, 810, 310) Then
 						Click($g_iQuickMISX, $g_iQuickMISY)
 						If _Sleep(500) Then Return
 						If WaitForPixel(430, 525, 431, 526, Hex(0x8BD43A, 6), 10, 2, "BuilderApprentice") Then
 							Click(250, 421, 1, 0, "Click Keep Assign")
+							If _Sleep(500) Then Return
 							Click(430, 520, 1, 0, "Click Confirm")
-							If _Sleep(500) Then Return
-							ClickAway()
-							If _Sleep(500) Then Return
-							ClickAway()
+							If _Sleep(1000) Then Return
+							ClickAway("Left")
+							If _Sleep(1000) Then Return
+							SetLog("SpeedUp Upgrade, activating BuilderApprentice", $COLOR_SUCCESS)
 						EndIf
 					EndIf
 				EndIf
+			Else
+				SetLog("BuilderApprentice already used", $COLOR_DEBUG2)
 			EndIf
+		Else
+			SetLog("BuilderApprentice not Available", $COLOR_DEBUG2)
 		EndIf
-		ClickAway()
 	EndIf
-	
-	If CheckPlaceBuilder() Then 
-		SetLog("Have enough gems to place new builder!", $COLOR_SUCCESS)
-		$bRet = True ;have enough gem
+EndFunc
+
+;return true if > 1 day
+Func IsLeastUpgradeTimeOverOneDay()
+	Local $bRet = False
+
+	If QuickMIS("BFI", $g_sImgAUpgradeHour & "Day*", 776, 65, 830, 80) Then
+		SetLog("Upgrade time > 1 day", $COLOR_INFO)
+		$bRet = True
 	EndIf
-	
-	If $g_bDebugSetLog Then SetLog("AutoUpgradeCheckBuilder() Free Builder : " & $g_iFreeBuilderCount, $COLOR_DEBUG)
 	Return $bRet
 EndFunc
 
-Func SearchUpgrade($bTest = False, $bUpgradeLowCost = False)
-	SetLog("Check for Auto Upgrade", $COLOR_INFO)
-	If Not $g_bAutoUpgradeEnabled Then Return
-	If Not $g_bRunState Then Return
-	$g_bSkipWallReserve = False ;reset first
-	$g_bUpgradeLowCost = False ;reset first
-	$g_bGearUpDone = False
-	If _Sleep(50) Then Return
-	CheckMainScreen()
-	VillageReport(False, True)
-	PlaceUnplacedBuilding()
-	If $bUpgradeLowCost And $g_iFreeBuilderCount = 1 And $g_bUpgradeWallSaveBuilder Then
-		ClickMainBuilder()
-		SetLog("Checking current upgrade", $COLOR_INFO)
-		Local $aHour = QuickMIS("CNX", $g_sImgAUpgradeHour, 480, 110, 555, 170)
-		If IsArray($aHour) And UBound($aHour) > 0 Then
-			_ArraySort($aHour, 0, 0, 0, 2)
-			
-			Local $sUpgradeTime = getBuilderLeastUpgradeTime($aHour[0][1] - 50, $aHour[0][2] - 8)
-			SetLog("Least Upgrade time : " & $sUpgradeTime, $COLOR_INFO)
-			Local $mUpgradeTime = ConvertOCRTime("OCR Minute", $sUpgradeTime)
-			If $mUpgradeTime > 0 And $mUpgradeTime <= 1440 Then
-				SetLog("Upgrade time < 24h, Will Use Wall Reserved Builder", $COLOR_INFO)
-				$g_bSkipWallReserve = True
-			ElseIf $mUpgradeTime > 1440 Then
-				$g_bUpgradeLowCost = True
-				SetLog("Upgrade time > 24h, will use for upgrade lowcost building", $COLOR_INFO)
+Func CheckBuilderPotion()
+	Local $bRet = False
+	If Not $g_bUseBuilderPotion Then Return
+
+	SetLog("Checking Use Builder potion", $COLOR_INFO)
+	If IsLeastUpgradeTimeOverOneDay() Then
+		SetLog("Try to use Builder potion", $COLOR_INFO)
+		If QuickMIS("BC1", $g_sImgBuilderPotion, 440, 620, 460, 640) Then
+			Click($g_iQuickMISX, $g_iQuickMISY, 1, 0, "Click Magic Item")
+			If _Sleep(1000) Then Return
+			If IsMagicItemWindowOpen() Then
+				If QuickMIS("BC1", $g_sImgBuilderPotion, 180, 225, 670, 380) Then
+					Click($g_iQuickMISX, $g_iQuickMISY, 1, 0, "Click Builders pot")
+					If WaitforPixel(650, 510, 651, 510, "8BD43B", 20, 2) Then
+						Click(650, 510, 1, 0, "Click Use Button")
+						If WaitforPixel(430, 430, 431, 430, "2E93D0", 20, 2) Then
+							Click(430, 430, 1, 0, "Click Confirm use Builder pot Button")
+							SetLog("Builders Boosted using potion", $COLOR_SUCCESS)
+							$bRet = True
+						Else
+							SetLog("Fail to verify Confirm Use Button", $COLOR_DEBUG2)
+						EndIf
+					Else
+						SetLog("Fail to verify Use Button", $COLOR_DEBUG2)
+					EndIf
+				Else
+					SetLog("Builders potion not found", $COLOR_DEBUG2)
+					ClickAway()
+					If _Sleep(1000) Then Return
+				EndIf
+			Else
+				SetLog("Fail to verify Magic items Window", $COLOR_DEBUG2)
 			EndIf
+		Else
+			SetLog("Fail to verify Magic items icon", $COLOR_DEBUG2)
 		EndIf
-	ElseIf $bUpgradeLowCost And Not $bTest Then ;Trying LowCost Upgrade but other criterias are not met
-		SetLog("AutoUpgrade Lowcost, Builder:" & $g_iFreeBuilderCount & ", RushTH:" & String($g_bChkRushTH), $COLOR_DEBUG2)
-		Return False
+	Else
+		SetLog("Upgrade time < 1 day, cancel using Builder potion", $COLOR_DEBUG2)
 	EndIf
 
-	;skip search new on first page
-	Local $bSkip1st = $g_bUpgradeLowCost Or $g_bSkipWallReserve
+	Return $bRet
+EndFunc
 
-	If AutoUpgradeCheckBuilder($bTest) Then
-		If _Sleep(50) Then Return
-		SetLog("_SearchUpgrade(bTest=" & String($bTest) & ", bSkip1st=" & String($bSkip1st) & ", LowCost=" & String($g_bUpgradeLowCost) & ", UseWallReserve=" & String($g_bSkipWallReserve) & ")", $COLOR_DEBUG)
-		_SearchUpgrade($bTest, $bSkip1st, $g_bUpgradeLowCost, $g_bSkipWallReserve) ;search upgrade for existing building
-		If _Sleep(2000) Then Return
-	EndIf
-
-	If Not $g_bRunState Then Return
-
-	If IsBuilderMenuOpen() Then
-		Click(400, 28)
-		If _Sleep(1000) Then Return
-	EndIf
-
-	ZoomOut(True)
+Func IsGoblinBuilder()
+	If _ColorCheck(_GetPixelColor(780, 536, True), Hex(0xCBE953, 6), 20, Default, "IsGoblinBuilder") Then
+		Return True
+    EndIf
 	Return False
 EndFunc
 
-Func _SearchUpgrade($bTest = False, $bSkip1st = False, $bLowCost = False, $bUseWallReserve = False)
+Func AutoUpgradeCheckBuilder($bTest = False)
+	Local $bRet = False
+
+	If Not AutoUpgradeCheckResource() Then Return $bRet ;check available builder and resource (Gold,Elix,DE)
+	If Number($g_aiCurrentLoot[$eLootGold]) < Number($g_iTxtSmartMinGold) Then Return $bRet
+
+	;Check if there is a free builder for Auto Upgrade
+	If $g_iFreeBuilderCount > 0 Then $bRet = True ;builder available
+
+	Local $iWallReserve = $g_bUpgradeWallSaveBuilder ? 1 : 0
+	If $g_iFreeBuilderCount - $iWallReserve - $g_iHeroReservedBuilder < 1 Then ;check builder reserve on wall and hero upgrade
+		SetLog("FreeBuilder=" & $g_iFreeBuilderCount & ", Reserved (ForHero=" & $g_iHeroReservedBuilder & " ForWall=" & $iWallReserve & ")", $COLOR_INFO)
+		SetLog("No builder available. Skipping Auto Upgrade!", $COLOR_DEBUG2)
+		$bRet = False
+	EndIf
+
+	If $g_bUseWallReserveBuilder And $g_iFreeBuilderCount > 0 Then
+		SetLog("CheckBuilder: Use Wall Reserve Builder enabled", $COLOR_DEBUG2)
+		$bRet = True
+	EndIf
+
+	SetLog("AutoUpgradeCheckBuilder() Free Builder : " & $g_iFreeBuilderCount, $COLOR_DEBUG1)
+	Return $bRet
+EndFunc
+
+Func SearchUpgrade($bTest = False)
+	If Not $g_bAutoUpgradeEnabled Then Return
+	If Not $g_bRunState Then Return
+
+	SetLog("Check for Auto Upgrade", $COLOR_INFO)
+
+	; Reset legacy variables
+	$g_bSkipWallReserve = False
+	$g_bUpgradeLowCost = False
+	$g_bGearUpDone = False
+
+	If _Sleep(50) Then Return
+	CheckMainScreen()
+
+	; Goblin Builder on main screen: skip the entire AutoUpgrade process
+	If IsGoblinBuilder() Then
+		SetLog("Goblin Builder detected on Main Screen. Skip Auto Upgrade!", $COLOR_DEBUG2)
+		OpenMainBuilder()
+		CheckBuilderApprentice()
+		CloseBuilderMenu()
+		Return False
+	EndIf
+
+	VillageReport(True)
+
+	Local $bLowCostMode = False
+	Local $bSkip1st = False
+
+	If _Sleep(50) Then Return
+
+	; Open builder menu once
+	OpenMainBuilder()
+
+	; Check Wall Reserve Builder
+	If $g_bUseWallReserveBuilder And $g_iFreeBuilderCount = 1 And $g_bUpgradeWallSaveBuilder Then
+		SetLog("Checking current upgrade for Wall Reserve Builder", $COLOR_INFO)
+
+		If IsLeastUpgradeTimeOverOneDay() Then
+			$bLowCostMode = True
+			$bSkip1st = True
+			SetLog("Upgrade time > 1 day, use Wall Reserved Builder for low-cost upgrade", $COLOR_INFO)
+		Else
+			SetLog("Upgrade time <= 1 day, use Wall Reserved Builder for normal upgrade", $COLOR_INFO)
+		EndIf
+	EndIf
+
+	CheckBuilderApprentice()
+
+	; Final builder/resource validation (includes the existing builder-menu Goblin check)
+	If Not AutoUpgradeCheckBuilder() Then
+		CloseBuilderMenu()
+		Return False
+	EndIf
+
+	If _Sleep(50) Then Return
+
+	SetLog("_SearchUpgrade(bTest=" & String($bTest) & _
+			", bSkip1st=" & String($bSkip1st) & _
+			", LowCostMode=" & String($bLowCostMode) & ")", $COLOR_DEBUG)
+
+	_SearchUpgrade($bTest, $bSkip1st, $bLowCostMode)
+
+	If _Sleep(2000) Then Return
+
+	CloseBuilderMenu()
+	VillageReport(True)
+	ZoomOut(True)
+
+	Return
+EndFunc
+
+Func _SearchUpgrade($bTest = False, $bSkip1st = False, $bLowCostMode = False)
 	If Not $g_bRunState Then Return
 	SetLog("Search For Upgrade", $COLOR_DEBUG)
-	If Not ClickMainBuilder($bTest) Then Return
 	Local $Upgrades, $ZoomedIn = False, $bDoScroll = True, $bNew = False
 	Local $TmpUpgradeCost, $UpgradeCost, $sameCost = 0
-	
+
 	Local $bSkipNew = FindTHInUpgradeProgress()
-	
+	If $bSkipNew Then
+		$bLowCostMode = False
+		$bSkip1st = False
+		SetLog("Town Hall is upgrading, disable Wall Reserve Low Cost Mode", $COLOR_INFO)
+	EndIf
+
 	For $z = 1 To 15 ;for do scroll 15 times
 		If Not $g_bRunState Then Return
 		If _Sleep(50) Then Return
 		SetLog("Search For Upgrade #" & $z, $COLOR_ACTION)
-		If Not ClickMainBuilder($bTest) Then Return
 		If Not $g_bRunState Then Return
-		If $bSkip1st Then 
-			ClickDragAUpgrade("up") ;do scroll up
+		If $bSkip1st Then
+			ClickDragAUpgrade() ;do scroll up
 			If _Sleep(500) Then Return
 			$bSkip1st = False
 			ContinueLoop
 		EndIf
-		
+
 		$bNew = False ;reset
+		SetLog("FindUpgrade(bTest=" & String($bTest) & ", bSkipNew=" & String($bSkipNew) & ", LowCostMode=" & String($bLowCostMode), $COLOR_DEBUG)
+		$Upgrades = FindUpgrade($bTest, $bSkipNew)
+		If IsArray($Upgrades) And UBound($Upgrades) > 0 Then
+
+			_ArraySort($Upgrades, 1, 0, 0, 6)
+			SetLog("UpgradeList scoring by : Highest Priority", $COLOR_INFO)
+
+
+			For $i = 0 To UBound($Upgrades) - 1
+				If $Upgrades[$i][6] = "Disabled" Then ContinueLoop
+				;If $Upgrades[$i][7] = "0" Then ContinueLoop
+				SetLog("[" & $Upgrades[$i][7] & "] " & $Upgrades[$i][3] & ", Cost:" & $Upgrades[$i][5] & " " & $Upgrades[$i][0] & ", Score: [" & ($Upgrades[$i][4] = "New" ? $Upgrades[$i][4] : $Upgrades[$i][6]) & "]", $COLOR_DEBUG1)
+			Next
+
+			;For $i = 0 To UBound($Upgrades) - 1
+			;	If $Upgrades[$i][4] = "New" Then ;new building
+			;		If CheckResourceForDoUpgrade($Upgrades[$i][3], $Upgrades[$i][5], $Upgrades[$i][0]) Then
+			;			If PlaceNewBuildingFromShop($Upgrades[$i][3], $ZoomedIn, $Upgrades[$i][5]) Then
+			;				$g_bSkipWallReserve = False ;reset to false to prevent bot wrong check on AutoUpgradeCheckBuilder()
+			;				$g_bUpgradeLowCost = False ;reset to false to prevent bot wrong check on AutoUpgradeCheckBuilder()
+			;				$ZoomedIn = True
+			;				$sameCost = 0
+			;				$bNew = True
+			;
+			;				If _Sleep(2000) Then Return
+			;			Else
+			;				If IsFullScreenWindow() Then Click(820, 37) ;close shop window
+			;				ExitLoop
+			;			EndIf
+			;		EndIf
+			;	EndIf
+			;Next
+			If $bNew Then ContinueLoop
+			If _Sleep(50) Then Return
+
+			For $i = 0 To UBound($Upgrades) - 1
+				If $Upgrades[$i][6] = "Disabled" Then ContinueLoop
+				If $g_bFoundNewUpgrade And $Upgrades[$i][3] = "Town Hall" Then 
+					SetDebugLog("TownHall should skip, need to place new building first")
+					ContinueLoop
+				EndIf
+
+				If $bLowCostMode And Number($Upgrades[$i][5]) > 500000 Then
+					SetLog("Low Cost Mode: Skip " & $Upgrades[$i][3] & _
+							", Cost:" & $Upgrades[$i][5] & " (Limit: 500000)", $COLOR_DEBUG2)
+					ContinueLoop
+				EndIf
+
+				If $Upgrades[$i][7] = "Essential" And $g_bChkRushTH Then
+					SetLog("RushTH Found Essential Building : " & $Upgrades[$i][3] & "[" & $Upgrades[$i][5] & "] Disabled, skip!", $COLOR_ACTION)
+					ContinueLoop
+				EndIf
+
+				If CheckResourceForDoUpgrade($Upgrades[$i][3], $Upgrades[$i][5], $Upgrades[$i][0]) Then ;($BuildingName, $Cost, $CostType)
+					If Not $g_bRunState Then Return
+					Click($Upgrades[$i][1], $Upgrades[$i][2])
+					If _Sleep(1000) Then Return
+
+					;check if upgrade are heroes
+					Local $aHeroes[5] = ["Barbarian", "Queen", "Warden", "Champion", "Prince"]
+					Local $bIsHero = False
+					For $j In $aHeroes
+						If StringInStr($Upgrades[$i][3], $j) Then $bIsHero = True
+					Next
+					If $bIsHero Then
+						SetLog("Upgrade : " & $Upgrades[$i][3] & ", checking Hero Hall Window", $COLOR_ACTION)
+						If DoUpgradeHero($Upgrades[$i][3], $Upgrades[$i][5], $Upgrades[$i][0]) Then
+							$g_bSkipWallReserve = False
+							$g_bUpgradeLowCost = False
+							$sameCost = 0
+							$bDoScroll = False
+							ExitLoop
+						EndIf
+						ClickAway()
+						ContinueLoop
+					EndIf
+
+					;not heroes
+					If DoUpgrade($bTest, $Upgrades[$i][3]) Then
+						$g_bSkipWallReserve = False
+						$g_bUpgradeLowCost = False
+						$sameCost = 0
+						$bDoScroll = False
+						ExitLoop
+					EndIf
+				EndIf
+			Next
+		Else
+			SetLog("No Upgrade found!", $COLOR_INFO)
+		EndIf
+		
 		$TmpUpgradeCost = getMostBottomCost() ;check most bottom upgrade cost
 		If $UpgradeCost = $TmpUpgradeCost Then
 			$sameCost += 1
@@ -187,217 +379,138 @@ Func _SearchUpgrade($bTest = False, $bSkip1st = False, $bLowCost = False, $bUseW
 			SetLog("Detected SameCost 3 times, exit!", $COLOR_DEBUG)
 			ExitLoop
 		EndIf
-		
-		If $bSkipNew Then ;Townhall on upgrade, enable lowcost upgrade
-			$bUseWallReserve = False
-		EndIf
-		
-		SetLog("FindUpgrade(bTest=" & String($bTest) & ", bSkipNew=" & String($bSkipNew) & ", bLowCost=" & String($bLowCost) & ", bUseWallReserve=" & String($bUseWallReserve), $COLOR_DEBUG)
-		$Upgrades = FindUpgrade($bTest, $bSkipNew, $bLowCost, $bUseWallReserve)
-		If IsArray($Upgrades) And UBound($Upgrades) > 0 Then
-			If $bLowCost Or $g_bUpgradeOtherDefenses Then
-				_ArraySort($Upgrades, 0, 0, 0, 5)
-				SetLog("UpgradeList scoring by : LowCost", $COLOR_INFO)
-			Else
-				_ArraySort($Upgrades, 1, 0, 0, 6)
-				SetLog("UpgradeList scoring by : Highest Priority", $COLOR_INFO)
-			EndIf
-			
-
-			For $i = 0 To UBound($Upgrades) - 1
-				If $Upgrades[$i][6] = "Disabled" Then ContinueLoop
-				;If $Upgrades[$i][7] = "0" Then ContinueLoop
-				SetLog("[" & $Upgrades[$i][7] & "] " & $Upgrades[$i][3] & ", Cost:" & $Upgrades[$i][5] & " " & $Upgrades[$i][0] & ", Score: [" & ($Upgrades[$i][4] = "New" ? $Upgrades[$i][4] : $Upgrades[$i][6]) & "]", $COLOR_DEBUG1)
-			Next
-
-			For $i = 0 To UBound($Upgrades) - 1
-				If $Upgrades[$i][4] = "New" Then ;new building
-					If CheckResourceForDoUpgrade($Upgrades[$i][3], $Upgrades[$i][5], $Upgrades[$i][0]) Then
-						If PlaceNewBuildingFromShop($Upgrades[$i][3], $ZoomedIn, $Upgrades[$i][5]) Then
-							$g_bSkipWallReserve = False ;reset to false to prevent bot wrong check on AutoUpgradeCheckBuilder()
-							$g_bUpgradeLowCost = False ;reset to false to prevent bot wrong check on AutoUpgradeCheckBuilder()
-							$ZoomedIn = True
-							$sameCost = 0
-							$bNew = True
-
-							If _Sleep(2000) Then Return
-							If Not AutoUpgradeCheckBuilder($bTest) Then ExitLoop 2
-						Else
-							If IsFullScreenWindow() Then Click(820, 37) ;close shop window
-							ExitLoop
-						EndIf
-					EndIf
-				EndIf
-			Next
-			If $bNew Then ContinueLoop
-			If _Sleep(50) Then Return
-
-			For $i = 0 To UBound($Upgrades) - 1
-				If $Upgrades[$i][6] = "Disabled" Then ContinueLoop
-				;If $Upgrades[$i][7] = "0" Then ContinueLoop
-				If $Upgrades[$i][7] = "Essential" And $g_bChkRushTH Then
-					SetLog("RushTH Found Essential Building : " & $Upgrades[$i][3] & "[" & $Upgrades[$i][5] & "] Disabled, skip!", $COLOR_ACTION)
-					ContinueLoop
-				EndIf
-
-				If CheckResourceForDoUpgrade($Upgrades[$i][3], $Upgrades[$i][5], $Upgrades[$i][0]) Then ;($BuildingName, $Cost, $CostType)
-					If Not $g_bRunState Then Return
-					Click($Upgrades[$i][1], $Upgrades[$i][2])
-					If _Sleep(1000) Then Return
-					Local $aHeroes[5] = ["Barbarian", "Queen", "Warden", "Champion", "Prince"]
-					For $j In $aHeroes
-						If StringInStr($Upgrades[$i][3], $j) Then
-							SetLog("Upgrade : " & $Upgrades[$i][3] & ", checking Hero Hall Window", $COLOR_ACTION)							
-							If DoUpgradeHero($Upgrades[$i][3], $Upgrades[$i][5], $Upgrades[$i][0]) Then ExitLoop 2
-							ClickAway()
-						EndIf
-					Next
-					If DoUpgrade($bTest, $bLowCost) Then
-						$g_bSkipWallReserve = False ;reset to false to prevent bot wrong check on AutoUpgradeCheckBuilder()
-						$g_bUpgradeLowCost = False ;reset to false to prevent bot wrong check on AutoUpgradeCheckBuilder()
-						$sameCost = 0
-						$bDoScroll = False
-						If Not AutoUpgradeCheckBuilder($bTest) Then ExitLoop 2
-						ContinueLoop 2
-					EndIf
-				EndIf
-			Next
-		Else
-			SetLog("No Upgrade found!", $COLOR_INFO)
-		EndIf
 
 		If Not $g_bRunState Then Return
-		If Not AutoUpgradeCheckBuilder($bTest) Then Return
-		If $bDoScroll Then ClickDragAUpgrade("up", (($z >= 2 And $SameCost = 0) ? 2 : 1)) ;do scroll up
+		If Not AutoUpgradeCheckBuilder() Then Return
+		If $bDoScroll Then ClickDragAUpgrade() ;do scroll up
 		$bDoScroll = True
-		;If _Sleep(1500) Then Return
+		If _Sleep(100) Then Return
 	Next
 EndFunc
 
-Func FindUpgrade($bTest = False, $bSkipNew = False, $bLowCost = False, $bUseWallReserve = False)
+Func FindUpgrade($bTest = False, $bSkipNew = False)
 	If Not $g_bRunState Then Return
-	SetLog("[FindUpgrade] RushTH:" & String($g_bChkRushTH) & ", UpLowCost:" & String($bLowCost) & ", OtherDef:" & String($g_bUpgradeOtherDefenses), $COLOR_DEBUG1)
+	SetLog("[FindUpgrade] RushTH:" & String($g_bChkRushTH) & ", OtherDef:" & String($g_bUpgradeOtherDefenses), $COLOR_DEBUG1)
 	If $g_bChkRushTH And Not IsTHLevelAchieved() Then SetLog("[FindUpgrade] Only Search for RushTH Building", $COLOR_INFO)
 	If $bSkipNew Then SetLog("[FindUpgrade] Skip Search for New Building", $COLOR_INFO)
-	If $bUseWallReserve Then SetLog("[FindUpgrade] Search for using last Builder", $COLOR_INFO)
-	If $g_bUpgradeOtherDefenses Then $bSkipNew = False
-	
-	If Not ClickMainBuilder($bTest) Then Return
+
 	Local $ElixMultiply = 1, $GoldMultiply = 1 ;used for multiply score
 	Local $Gold = $g_aiCurrentLoot[$eLootGold]
 	Local $Elix = $g_aiCurrentLoot[$eLootElixir]
 	If $Gold > $Elix Then $GoldMultiply += 1
 	If $Elix > $Gold Then $ElixMultiply += 1
-	Local $aTmpCoord, $aBuilding[0][8], $BuildingName, $UpgradeCost, $aUpgradeName, $tmpcost, $bFoundRushTH = False, $bRusTHFound = False, $lenght = 0
+	Local $aTmpCoord, $aBuilding[0][8], $BuildingName, $UpgradeCost, $sUpgradeName, $sResource, $tmpcost, $lenght = 180
 	Local $aPriority[8][2] = [["Castle", 13], ["Pet", 13], ["Laboratory", 16], ["Storage", 13], ["Barracks", 14], ["Army", 11], ["Giga", 12], ["Town", 10]]
-	Local $aRushTH[9][2] = [["Hero", 13], ["Barracks", 8], ["Spell", 9], ["Workshop", 10], ["Blacksmith", 9], ["King", 8], ["Queen", 8], ["Warden", 8], ["Champion", 8]]
+	Local $aRushTH[9][2] = [["Hero", 13], ["Barracks", 8], ["Spell", 9], ["Workshop", 10], ["Blacksmith", 9], ["Barbarian", 8], ["Queen", 8], ["Warden", 8], ["Champion", 8]]
 	Local $aHeroes[5] = ["Barbarian", "Queen", "Warden", "Champion", "Prince"]
 	Local $bHero = False
 
 	;check if we found new building
-	If Not $bSkipNew And Not $bLowCost Then $aTmpCoord = QuickMIS("CNX", $g_sImgAUpgradeObstNew, $g_iXFindUpgrade, 73, 450, 400)
-	If IsArray($aTmpCoord) And UBound($aTmpCoord) > 0 Then
-		If Not $g_bRunState Then Return
-		_ArraySort($aTmpCoord, 0, 0, 0, 2)
-		For $i = 0 To UBound($aTmpCoord) - 1
-			Local $sCostType = ""
-			If QuickMIS("BC1", $g_sImgResourceIcon, $aTmpCoord[$i][1] + 80, $aTmpCoord[$i][2] - 12, $aTmpCoord[$i][1] + 260, $aTmpCoord[$i][2] + 10) Then
-				$sCostType = $g_sQuickMISName
-				$lenght = Number($g_iQuickMISX) - $aTmpCoord[$i][1]
-				If $aTmpCoord[$i][0] = "New" And $sCostType = "Free" Then 
-					$lenght = 33
-					$sCostType = "Gold" ;force to be gold, this is for wall
-				EndIf
-			EndIf
-
-			$aUpgradeName = getBuildingName($aTmpCoord[$i][1] + 10, $aTmpCoord[$i][2] - 12, $lenght) ;get upgrade name and amount
-			$tmpcost = getBuilderMenuCost($g_iQuickMISX + 5, $g_iQuickMISY - 10)
-			If StringInStr($aUpgradeName[0], "Wall") Then $aUpgradeName[0] = "Wall"
-			;If $sCostType = "Gem" And Number($tmpcost) = 0 Then ContinueLoop
-			Local $tmparray[1][8] = [[String($sCostType), $aTmpCoord[$i][1], Number($aTmpCoord[$i][2]), String($aUpgradeName[0]), "New", Number($tmpcost), "New", 0]]
-			_ArrayAdd($aBuilding, $tmparray)
-			If @error Then SetLog("FindUpgrade ComposeArray[New] Err : " & @error, $COLOR_ERROR)
-		Next
-		Local $aMultiBuilding[2] = ["Ricochet.+", "Multi.+"]
-		For $sName In $aMultiBuilding
-			Local $iIndex = _ArraySearch($aBuilding, $sName, 0, 0, 0, 3, 0, 3)
-			If $iIndex > -1 Then
-				SetLog("Found NewBuilding " & $aBuilding[$iIndex][3] & ", skip!!", $COLOR_ACTION)
-				_ArrayDelete($aBuilding, $iIndex)
-			EndIf
-		Next
-
-		;If UBound($aBuilding) > 0 Then
-		;	_ArraySort($aBuilding, 0, 0, 0, 5) ;sort by cost
-		;	Return $aBuilding ;return new building array
-		;EndIf
-	EndIf
+	;If Not $bSkipNew And Not $bLowCost Then $aTmpCoord = QuickMIS("CNX", $g_sImgAUpgradeObstNew, 560, 73, 450, 400)
+	;If IsArray($aTmpCoord) And UBound($aTmpCoord) > 0 Then
+	;	If Not $g_bRunState Then Return
+	;	_ArraySort($aTmpCoord, 0, 0, 0, 2)
+	;	For $i = 0 To UBound($aTmpCoord) - 1
+	;		Local $sCostType = ""
+	;		If QuickMIS("BC1", $g_sImgResourceIcon, $aTmpCoord[$i][1] + 80, $aTmpCoord[$i][2] - 12, $aTmpCoord[$i][1] + 260, $aTmpCoord[$i][2] + 10) Then
+	;			$sCostType = $g_sQuickMISName
+	;			If $aTmpCoord[$i][0] = "New" And $sCostType = "Free" Then
+	;				$lenght = 33
+	;				$sCostType = "Gold" ;force to be gold, this is for wall
+	;			EndIf
+	;		EndIf
+	;
+	;		$sUpgradeName = getBuildingName($aTmpCoord[$i][1] + 10, $aTmpCoord[$i][2] - 12, $lenght) ;get upgrade name and amount
+	;		$tmpcost = getBuilderMenuCost($g_iQuickMISX + 5, $g_iQuickMISY - 10)
+	;		If StringInStr($sUpgradeName, "Wall") Then $sUpgradeName = "Wall"
+	;		;If $sCostType = "Gem" And Number($tmpcost) = 0 Then ContinueLoop
+	;		Local $tmparray[1][8] = [[String($sCostType), $aTmpCoord[$i][1], Number($aTmpCoord[$i][2]), String($sUpgradeName), "New", Number($tmpcost), "New", 0]]
+	;		_ArrayAdd($aBuilding, $tmparray)
+	;		If @error Then SetLog("FindUpgrade ComposeArray[New] Err : " & @error, $COLOR_ERROR)
+	;	Next
+	;	Local $aMultiBuilding[2] = ["Ricochet.+", "Multi.+"]
+	;	For $sName In $aMultiBuilding
+	;		Local $iIndex = _ArraySearch($aBuilding, $sName, 0, 0, 0, 3, 0, 3)
+	;		If $iIndex > -1 Then
+	;			SetLog("Found NewBuilding " & $aBuilding[$iIndex][3] & ", skip!!", $COLOR_ACTION)
+	;			_ArrayDelete($aBuilding, $iIndex)
+	;		EndIf
+	;	Next
+	;EndIf
 	If Not $g_bRunState Then Return
-	
+
 	;rest upgrades
-	$aTmpCoord = QuickMIS("CNX", $g_sImgResourceIcon, 440, 80, 600, 408)
+	$aTmpCoord = QuickMIS("CNX", $g_sImgUpgradeListCorner, 850, 55, 860, 545)
 	If IsArray($aTmpCoord) And UBound($aTmpCoord) > 0 Then
 		If Not $g_bRunState Then Return
+		RemoveDupCNX($aTmpCoord, 2)
 		_ArraySort($aTmpCoord, 0, 0, 0, 2)
 		For $i = 0 To UBound($aTmpCoord) - 1
 			If Not $g_bRunState Then Return
-			
-			If QuickMIS("BC1",$g_sImgAUpgradeObstGear, $g_iXFindUpgrade, $aTmpCoord[$i][2] - 10, $aTmpCoord[$i][1], $aTmpCoord[$i][2] + 10) Then
+			If QuickMIS("BC1",$g_sImgAUpgradeObstGear, 560, $aTmpCoord[$i][2] + 20, 610, $aTmpCoord[$i][2] + 60) Then
 				If $g_sQuickMISName = "Gear" And Not $g_bGearUpDone Then
 					Local $bRet = DoGearUp($g_iQuickMISX + 20, $g_iQuickMISY)
 					SetLog("Do GearUp result : " & String($bRet), $COLOR_INFO)
 					$g_bGearUpDone = True
+				ElseIf $g_sQuickMISName = "New" Then
+					$g_bFoundNewUpgrade = True
+					ContinueLoop
 				Else
 					ContinueLoop ;skip list upgrade after try do GearUp
 				EndIf
 			EndIf
-		
-			$lenght = Number($aTmpCoord[$i][1]) - $g_iXFindUpgrade
-			$aUpgradeName = getBuildingName($g_iXFindUpgrade, $aTmpCoord[$i][2] - 12, $lenght) ;get upgrade name and amount
-			$tmpcost = getBuilderMenuCost($aTmpCoord[$i][1], $aTmpCoord[$i][2] - 10)
-			If StringInStr($aUpgradeName[0], "Wall") Then $aUpgradeName[0] = "Wall"
+
+			$sUpgradeName = getBuildingName(560, $aTmpCoord[$i][2] + 5, $lenght, 18) ;get upgrade name
+			$sResource = QuickMIS("N1", $g_sImgResourceIcon, 832, $aTmpCoord[$i][2] + 24, 852, $aTmpCoord[$i][2] + 42)
+			$tmpcost = getBuilderMenuCost($aTmpCoord[$i][1] - 120, $aTmpCoord[$i][2] + 25)
+			If StringInStr($sUpgradeName, "Wall") Then $sUpgradeName = "Wall"
 			If Number($tmpcost) = 0 Then ContinueLoop
-			If $g_bHeroPriority Then
-				$bHero = False
-				For $Hero In $aHeroes
-					If StringInStr($aUpgradeName[0], $Hero) > 0 Then 
-						SetLog("HeroPriority=" & String($g_bHeroPriority) & ", " & $aUpgradeName[0] & " : " & $tmpcost & ", include to list!", $COLOR_DEBUG1)
-						$bHero = True
-					EndIf
-				Next
-			EndIf
 			
-			If $bLowCost Then
-				If Number($tmpcost) > 500000 And Not $bHero Then
-					SetLog("UpLowCost=" & String($bLowCost) & ", " & $aUpgradeName[0] & " : " & $tmpcost & " > 500000, skip", $COLOR_DEBUG1)
-					ContinueLoop
-				EndIf
-			EndIf
-			If $bUseWallReserve Then
-				If Number($tmpcost) < 500000  And Not $bHero Then
-					SetLog("UseWallReserve=" & String($g_bSkipWallReserve) & ", " & $aUpgradeName[0] & " : " & $tmpcost & " < 500000, skip", $COLOR_DEBUG1)
-					ContinueLoop
-				EndIf
-			EndIf
-			If CheckIgnoreUpgrade($aUpgradeName[0], $bLowCost) Then
+			If CheckIgnoreUpgrade($sUpgradeName) Then
 				;SetLog("UpLowCost=" & String($bLowCost) & ", UseWallReserve=" & String($bUseWallReserve), $COLOR_DEBUG1)
 				;SetLog("UpgradeOtherDefenses=" & String($g_bUpgradeOtherDefenses), $COLOR_DEBUG1)
-				SetLog($aUpgradeName[0] & " : " & $tmpcost & ", must be Ignored!", $COLOR_DEBUG2)
+				SetLog($sUpgradeName & " : " & $tmpcost & ", must be Ignored!", $COLOR_DEBUG2)
 				ContinueLoop
 			EndIf
-			
-			Local $tmparray[1][8] = [[String($aTmpCoord[$i][0]), Number($aTmpCoord[$i][1]), Number($aTmpCoord[$i][2]), String($aUpgradeName[0]), Number($aUpgradeName[1]), Number($tmpcost), 0, 0]]
+
+			Local $tmparray[1][8] = [[String($sResource), Number(700), Number($aTmpCoord[$i][2] + 25), String($sUpgradeName), 1, Number($tmpcost), 0, 0]]
 			_ArrayAdd($aBuilding, $tmparray)
 			If @error Then SetLog("FindUpgrade ComposeArray Err : " & @error, $COLOR_ERROR)
 		Next
 
-		For $j = 0 To UBound($aBuilding) -1
+		For $j = 0 To UBound($aBuilding) - 1
 			$BuildingName = $aBuilding[$j][3]
 			$UpgradeCost = $aBuilding[$j][5]
+
+			; Default: Common
 			$aBuilding[$j][6] = 1
+			$aBuilding[$j][7] = "Common"
+
+			; HeroPriority: override tertinggi
+			If $g_bHeroPriority Then
+				For $l = 0 To UBound($aHeroes) - 1
+					If StringInStr($BuildingName, $aHeroes[$l]) > 0 Then
+						SetLog("HeroPriority=" & String($g_bHeroPriority) & ", " & $sUpgradeName & " : " & $tmpcost & ", include to list!", $COLOR_DEBUG1)
+						$aBuilding[$j][6] = 20
+						$aBuilding[$j][7] = "HeroPriority"
+						ExitLoop
+					EndIf
+				Next
+			EndIf
+
+			; Jika HeroPriority sudah cocok, pertahankan skor 20
+			If $aBuilding[$j][7] = "HeroPriority" Then
+				If $g_bDebugSetLog Then _
+					SetLog("Scoring: " & $BuildingName & _
+						", Cost=" & $UpgradeCost & _
+						", Score=" & $aBuilding[$j][6] & _
+						", Type=" & $aBuilding[$j][7], $COLOR_DEBUG1)
+				ContinueLoop
+			EndIf
+
+			; Priority
 			For $k = 0 To UBound($aPriority) - 1
-				If StringInStr($BuildingName, $aPriority[$k][0]) Then
-					If $g_bDebugSetLog Then SetLog("[Priority] " & $aPriority[$k][0] & " : " & $BuildingName, $COLOR_DEBUG1)
+				If StringInStr($BuildingName, $aPriority[$k][0]) > 0 Then
 					Switch $aBuilding[$j][0]
 						Case "Gold"
 							$aBuilding[$j][6] = $aPriority[$k][1] * $GoldMultiply
@@ -407,61 +520,57 @@ Func FindUpgrade($bTest = False, $bSkipNew = False, $bLowCost = False, $bUseWall
 							$aBuilding[$j][6] = $aPriority[$k][1]
 					EndSwitch
 					$aBuilding[$j][7] = "Priority"
+					ExitLoop
 				EndIf
 			Next
 
-			If Not $bLowCost Then
-				For $k = 0 To UBound($aRushTH) - 1
-					If StringInStr($BuildingName, $aRushTH[$k][0]) Then
-						If $g_bDebugSetLog Then SetLog("[RushTH] " & $aRushTH[$k][0] & " : " & $BuildingName, $COLOR_DEBUG1)
-						Switch $aBuilding[$j][0]
-							Case "Gold"
-								$aBuilding[$j][6] = $aRushTH[$k][1] * $GoldMultiply
-							Case "Elix"
-								$aBuilding[$j][6] = $aRushTH[$k][1] * $ElixMultiply
-							Case "DE"
-								$aBuilding[$j][6] = $aRushTH[$k][1]
-						EndSwitch
-						$aBuilding[$j][7] = "RushTH"
-					EndIf
-				Next
-
-				For $k = 0 To UBound($g_aichkEssentialUpgrade) - 1
-					;If $g_bDebugSetLog Then SetDebugLog($BuildingName & "|" & $g_aEssential[$k])
-					If StringInStr($BuildingName, $g_aEssential[$k]) Then
-						SetLog("[Essential] " & $g_aEssential[$k] & " : " & $BuildingName & ", Enabled : " & String($g_aichkEssentialUpgrade[$k] = 1 ? True : False), $COLOR_DEBUG1)
-						If $g_aichkEssentialUpgrade[$k] = 1 Then
-							$aBuilding[$j][6] = 9
-							$aBuilding[$j][7] = "Essential"
-						Else
-							$aBuilding[$j][6] = "Disabled"
-						EndIf
-					EndIf
-				Next
-
-				If $g_bUpgradeOtherDefenses Then
-					For $sName In $g_aOtherDefense
-						If StringInStr($BuildingName, $sName) Then
-							If $g_bDebugSetLog Then SetLog("[OtherDefense] " & $sName & " : " & $BuildingName, $COLOR_DEBUG1)
-							$aBuilding[$j][6] = 8
-							$aBuilding[$j][7] = "OtherDefense"
-						EndIf
-					Next
+			; RushTH: override Priority jika cocok
+			For $k = 0 To UBound($aRushTH) - 1
+				If StringInStr($BuildingName, $aRushTH[$k][0]) > 0 Then
+					Switch $aBuilding[$j][0]
+						Case "Gold"
+							$aBuilding[$j][6] = $aRushTH[$k][1] * $GoldMultiply
+						Case "Elix"
+							$aBuilding[$j][6] = $aRushTH[$k][1] * $ElixMultiply
+						Case "DE"
+							$aBuilding[$j][6] = $aRushTH[$k][1]
+					EndSwitch
+					$aBuilding[$j][7] = "RushTH"
+					ExitLoop
 				EndIf
-			Else
-				$aBuilding[$j][7] = "LowCost"
-			EndIf
+			Next
 
-			If $g_bHeroPriority Then ;set score = 20 for Heroes, so if there is heroes found for upgrade it will attempt first
-				For $l = 0 To UBound($aHeroes) - 1
-					If StringInStr($BuildingName, $aHeroes[$l]) Then
-						If $g_bDebugSetLog Then SetLog("[HeroPriority] " & $aHeroes[$l] & " : " & $BuildingName, $COLOR_DEBUG1)
-						$aBuilding[$j][6] = 20
-						$aBuilding[$j][7] = "HeroPriority"
+			; Essential: skor 9 jika enabled, Disabled jika tidak
+			For $k = 0 To UBound($g_aichkEssentialUpgrade) - 1
+				If StringInStr($BuildingName, $g_aEssential[$k]) > 0 Then
+					If $g_aichkEssentialUpgrade[$k] = 1 Then
+						$aBuilding[$j][6] = 9
+						$aBuilding[$j][7] = "Essential"
+					Else
+						$aBuilding[$j][6] = "Disabled"
+						$aBuilding[$j][7] = "EssentialDisabled"
 					EndIf
-				Next
-			EndIf
-			If $g_bDebugSetLog Then SetLog("Scoring: " & $BuildingName & ", Cost=" & $UpgradeCost & ", Score=" & $aBuilding[$j][6], $COLOR_DEBUG1)
+					ExitLoop
+				EndIf
+			Next
+
+			; OtherDefense: skor 8
+			For $sName In $g_aOtherDefense
+				If StringInStr($BuildingName, $sName) > 0 Then
+					; EssentialDisabled tidak boleh tertimpa kategori ini
+					If $aBuilding[$j][7] <> "EssentialDisabled" Then
+						$aBuilding[$j][6] = 8
+						$aBuilding[$j][7] = "OtherDefense"
+					EndIf
+					ExitLoop
+				EndIf
+			Next
+
+			If $g_bDebugSetLog Then _
+				SetLog("Scoring: " & $BuildingName & _
+					", Cost=" & $UpgradeCost & _
+					", Score=" & $aBuilding[$j][6] & _
+					", Type=" & $aBuilding[$j][7], $COLOR_DEBUG1)
 		Next
 	EndIf
 
@@ -506,23 +615,23 @@ Func CheckResourceForDoUpgrade($BuildingName, $Cost, $CostType)
 	EndSwitch
 	SetLog("Checking: " & $BuildingName & ", Cost: " & $Cost & " " & $CostType, $COLOR_INFO)
 	SetLog("Is Enough " & $CostType & " ? " & String($bSufficentResourceToUpgrade), $bSufficentResourceToUpgrade ? $COLOR_SUCCESS : $COLOR_ERROR)
-	
-	If $g_iChkResourcesToIgnore[0] = 1 And $CostType = "Gold" Then 
+
+	If $g_iChkResourcesToIgnore[0] = 1 And $CostType = "Gold" Then
 		$bSufficentResourceToUpgrade = False
 		SetLog("Resource Gold, set to Ignored", $COLOR_DEBUG2)
-	ElseIf $g_iChkResourcesToIgnore[1] = 1 And $CostType = "Elix" Then 
+	ElseIf $g_iChkResourcesToIgnore[1] = 1 And $CostType = "Elix" Then
 		$bSufficentResourceToUpgrade = False
 		SetLog("Resource Elix, set to Ignored", $COLOR_DEBUG2)
-	ElseIf $g_iChkResourcesToIgnore[2] = 1 And $CostType = "DE" Then 
+	ElseIf $g_iChkResourcesToIgnore[2] = 1 And $CostType = "DE" Then
 		$bSufficentResourceToUpgrade = False
 		SetLog("Resource DE, set to Ignored", $COLOR_DEBUG2)
 	EndIf
-	
+
 	Return $bSufficentResourceToUpgrade
 EndFunc
 
-Func CheckIgnoreUpgrade($sUpgradeName = "", $bUpgradeLowCost = False)
-	Local $bMustIgnoreUpgrade = False
+Func CheckIgnoreUpgrade($sUpgradeName = "")
+    Local $bMustIgnoreUpgrade = False
 	Switch $sUpgradeName
 		Case "Clan Castle"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[5] = 1) ? True : False
@@ -560,10 +669,9 @@ Func CheckIgnoreUpgrade($sUpgradeName = "", $bUpgradeLowCost = False)
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[33] = 1) ? True : False
 		Case "Builder's Hut"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[34] = 1) ? True : False
-		
 	EndSwitch
-	
-	If StringInStr($sUpgradeName, "King") > 0 Then
+
+	If StringInStr($sUpgradeName, "Barbarian") > 0 Then
 		$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[1] = 1) ? True : False
 	ElseIf StringInStr($sUpgradeName, "Queen") > 0 Then
 		$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[2] = 1) ? True : False
@@ -577,175 +685,156 @@ Func CheckIgnoreUpgrade($sUpgradeName = "", $bUpgradeLowCost = False)
 		$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[36] = 1) ? True : False
 	EndIf
 
-	If $bUpgradeLowCost Then
-		$bMustIgnoreUpgrade = False
-		SetLog("[UpgradeLowCost] " & $sUpgradeName & ", CheckIgnoreUpgrade: " & String($bMustIgnoreUpgrade), $COLOR_DEBUG1)
-	EndIf
-
-	If $g_bUpgradeOtherDefenses Then ;bypass for other defense building
-		For $sName In $g_aOtherDefense
-			If StringInStr($sUpgradeName, $sName) Then
-				$bMustIgnoreUpgrade = False
-				SetLog("[OtherDefense] " & $sUpgradeName & ", CheckIgnoreUpgrade: " & String($bMustIgnoreUpgrade), $COLOR_DEBUG1)
-				ExitLoop
-			EndIf
-		Next
-	EndIf
+	;If $g_bUpgradeOtherDefenses Then ;bypass for other defense building
+	;	For $sName In $g_aOtherDefense
+	;		If StringInStr($sUpgradeName, $sName) Then
+	;			$bMustIgnoreUpgrade = False
+	;			SetLog("[OtherDefense] " & $sUpgradeName & ", CheckIgnoreUpgrade: " & String($bMustIgnoreUpgrade), $COLOR_DEBUG1)
+	;			ExitLoop
+	;		EndIf
+	;	Next
+	;EndIf
 
 	SetLog("CheckIgnoreUpgrade: " & $sUpgradeName & ", result=" & String($bMustIgnoreUpgrade), $COLOR_DEBUG1)
 	Return $bMustIgnoreUpgrade
 EndFunc
 
-Func DoUpgrade($bTest = False, $bUpgradeLowCost = False)
+Func DoUpgrade($bTest = False, $upgradeName = "")
 	If Not $g_bRunState Then Return
 
 	; get the name and actual level of upgrade selected, if strings are empty, will exit Auto Upgrade, an error happens
-	$g_aUpgradeNameLevel = BuildingInfo()
-	If $g_aUpgradeNameLevel[0] = "" Then
-		SetLog("Error when trying to get upgrade name and level...", $COLOR_ERROR)
-		Return False
-	EndIf
+	;$g_aUpgradeNameLevel = BuildingInfo()
+	;If $g_aUpgradeNameLevel[0] = "" Then
+	;	SetLog("Error when trying to get upgrade name and level...", $COLOR_ERROR)
+	;	Return False
+	;EndIf
 
 	Local $THLevelAchieved = True
 	If $g_bUpgradeOnlyTHLevelAchieve Then $THLevelAchieved = IsTHLevelAchieved()
 	Local $bMustIgnoreUpgrade = False, $bUpgradeTHWeapon = False
 
 	; Double check if wrong click happen
-	If CheckIgnoreUpgrade($g_aUpgradeNameLevel[1], $g_bUpgradeLowCost) Then $bMustIgnoreUpgrade = True
+	If CheckIgnoreUpgrade($upgradeName) Then $bMustIgnoreUpgrade = True
 
 	; matchmaking between building name and the ignore list
-	Switch $g_aUpgradeNameLevel[1]
-		Case "Town Hall"
-			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[0] = 1) ? True : False
-			If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[0] + 9 Then ;only upgrade to max level on Setting
-				$bMustIgnoreUpgrade = True
-				SetLog("RushTH Building: TownHall Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-				SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[0] + 9 & ", Skip!", $COLOR_INFO)
-			EndIf
+	Switch $upgradeName
+		;Case "Town Hall"
+		;	$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[0] = 1) ? True : False
+		;	If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[0] + 9 Then ;only upgrade to max level on Setting
+		;		$bMustIgnoreUpgrade = True
+		;		SetLog("RushTH Building: TownHall Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+		;		SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[0] + 9 & ", Skip!", $COLOR_INFO)
+		;	EndIf
 		Case "Barracks"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[8] = 1) ? True : False
-			If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[1] + 2 Then ;only upgrade to max level on Setting
-				$bMustIgnoreUpgrade =  True
-				SetLog("RushTH Building: Barracks Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-				SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[1] + 2 & ", Skip!", $COLOR_INFO)
-			EndIf
+			;If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[1] + 2 Then ;only upgrade to max level on Setting
+			;	$bMustIgnoreUpgrade =  True
+			;	SetLog("RushTH Building: Barracks Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;	SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[1] + 2 & ", Skip!", $COLOR_INFO)
+			;EndIf
 		Case "Dark Barracks"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[9] = 1) ? True : False
-			If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[2] + 2 Then
-				$bMustIgnoreUpgrade =  True
-				SetLog("RushTH Building: Dark Barracks Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-				SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[2] + 2 & ", Skip!", $COLOR_INFO)
-			EndIf
+			;If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[2] + 2 Then
+			;	$bMustIgnoreUpgrade =  True
+			;	SetLog("RushTH Building: Dark Barracks Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;	SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[2] + 2 & ", Skip!", $COLOR_INFO)
+			;EndIf
 		Case "Spell Factory"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[10] = 1) ? True : False
-			If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[3] + 2 Then
-				$bMustIgnoreUpgrade =  True
-				SetLog("RushTH Building: Spell Factory Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-				SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[3] + 2 & ", Skip!", $COLOR_INFO)
-			EndIf
+			;If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[3] + 2 Then
+			;	$bMustIgnoreUpgrade =  True
+			;	SetLog("RushTH Building: Spell Factory Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;	SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[3] + 2 & ", Skip!", $COLOR_INFO)
+			;EndIf
 		Case "Dark Spell Factory"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[11] = 1) ? True : False
-			If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[4] + 2 Then
-				$bMustIgnoreUpgrade = True
-				SetLog("RushTH Building: Dark Spell Factory Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-				SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[4] + 2 & ", Skip!", $COLOR_INFO)
-			EndIf
+			;If $g_aUpgradeNameLevel[2] >= $g_aiCmbRushTHOption[4] + 2 Then
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("RushTH Building: Dark Spell Factory Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;	SetLog("Setting Upgrade to Level = " & $g_aiCmbRushTHOption[4] + 2 & ", Skip!", $COLOR_INFO)
+			;EndIf
 		Case "Wizard Tower"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[20] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Wizard Tower Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Wizard Tower Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "Bomb Tower"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[21] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Bomb Tower Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Bomb Tower Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "Air Defense"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[22] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Air Defense Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Air Defense Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "Air Sweeper"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[23] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Air Sweeper Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Air Sweeper Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "X Bow"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[24] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: X-Bow Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: X-Bow Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "Inferno Tower"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[25] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Inferno Tower Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Inferno Tower Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "Eagle Artillery"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[26] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Eagle Artillery Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Eagle Artillery Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 		Case "Scattershot"
 			$bMustIgnoreUpgrade = ($g_iChkUpgradesToIgnore[27] = 1) ? True : False
-			If $THLevelAchieved Then
-				$bMustIgnoreUpgrade = False
-			Else
-				$bMustIgnoreUpgrade = True
-				SetLog("Essential Building: Scattershot Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
-			EndIf
+			;If $THLevelAchieved Then
+			;	$bMustIgnoreUpgrade = False
+			;Else
+			;	$bMustIgnoreUpgrade = True
+			;	SetLog("Essential Building: Scattershot Lvl " & $g_aUpgradeNameLevel[2], $COLOR_INFO)
+			;EndIf
 	EndSwitch
 
-	Local $aUpgradeButton, $aTmpUpgradeButton
-	$aUpgradeButton = findButton("Upgrade", Default, 1, True) ;try to find Upgrade Button (hammer)
-
-	If Not(IsArray($aUpgradeButton) And UBound($aUpgradeButton, 1) = 2) Then
-		SetLog("No upgrade here... Wrong click, looking Next...", $COLOR_WARNING)
-		Return False
-	EndIf
-	
-	If $bUpgradeLowCost Then $bMustIgnoreUpgrade = False
-	; check if the upgrade name is on the list of upgrades that must be ignored
 	If $bMustIgnoreUpgrade Then
-		SetLog($g_aUpgradeNameLevel[1] & " : This upgrade must be ignored, looking Next...", $COLOR_WARNING)
+		SetLog($upgradeName & " : This upgrade must be ignored, looking Next...", $COLOR_WARNING)
 		Return False
 	Else
-		SetLog("UpgradeName: " & $g_aUpgradeNameLevel[1] & " Level: " & $g_aUpgradeNameLevel[2], $COLOR_DEBUG)
+		SetLog("UpgradeName: " & $upgradeName, $COLOR_DEBUG)
 	EndIf
-
-	; if upgrade not to be ignored, click on the Upgrade button to open Upgrade window
-	ClickP($aUpgradeButton)
-	If _Sleep($DELAYAUTOUPGRADEBUILDING1) Then Return
 
 	$g_aUpgradeResourceCostDuration[0] = QuickMIS("N1", $g_sImgAUpgradeRes, 660, 500, 710, 580) ; get resource
 	$g_aUpgradeResourceCostDuration[1] = getOcrAndCapture("coc-bonus", 558, 543, 110, 20, True) ; get cost
 	$g_aUpgradeResourceCostDuration[2] = getHeroUpgradeTime(730, 546) ; get duration
 
-	If $g_aUpgradeNameLevel[1] = "Clan Castle" And $g_aUpgradeNameLevel[2] = "Broken" Then
-		$g_aUpgradeResourceCostDuration[0] = "Gold"
-		$g_aUpgradeResourceCostDuration[1] = "10000" ; get cost
-		$g_aUpgradeResourceCostDuration[2] = "Instance Upgrade"
-	EndIf
+	;If $g_aUpgradeNameLevel[1] = "Clan Castle" And $g_aUpgradeNameLevel[2] = "Broken" Then
+	;	$g_aUpgradeResourceCostDuration[0] = "Gold"
+	;	$g_aUpgradeResourceCostDuration[1] = "10000" ; get cost
+	;	$g_aUpgradeResourceCostDuration[2] = "Instance Upgrade"
+	;EndIf
 
 	Local $bMustIgnoreResource = False
 	; matchmaking between resource name and the ignore list
@@ -762,38 +851,20 @@ Func DoUpgrade($bTest = False, $bUpgradeLowCost = False)
 
 	; check if the resource of the upgrade must be ignored
 	If $bMustIgnoreResource = True Then
-		SetLog($g_aUpgradeNameLevel[1] & ": This resource must be ignored, looking Next...", $COLOR_WARNING)
+		SetLog($upgradeName & ": This resource must be ignored, looking Next...", $COLOR_WARNING)
 		Return False
 	EndIf
 
 	; final click on upgrade button, click coord is get looking at upgrade type (heroes have a diferent place for Upgrade button)
 	If Not $bTest Then
 		Click(625, 545)
+		If _Sleep(500) Then Return
 	Else
 		ClickAway("Right")
 		Return False
 	EndIf
 
-	;Check for 'End Boost?' pop-up
-	If _Sleep(1000) Then Return
-	Local $aImgAUpgradeEndBoost = decodeSingleCoord(findImage("EndBoost", $g_sImgAUpgradeEndBoost, GetDiamondFromRect("350, 310, 570, 230"), 1, True))
-	If UBound($aImgAUpgradeEndBoost) > 1 Then
-		SetLog("End Boost? pop-up found", $COLOR_INFO)
-		SetLog("Clicking OK", $COLOR_INFO)
-		Local $aImgAUpgradeEndBoostOKBtn = decodeSingleCoord(findImage("EndBoostOKBtn", $g_sImgAUpgradeEndBoostOKBtn, GetDiamondFromRect("420, 470, 610, 380"), 1, True))
-		If UBound($aImgAUpgradeEndBoostOKBtn) > 1 Then
-			Click($aImgAUpgradeEndBoostOKBtn[0], $aImgAUpgradeEndBoostOKBtn[1])
-			If _Sleep(1000) Then Return
-		Else
-			SetLog("Unable to locate OK Button", $COLOR_ERROR)
-			If _Sleep(1000) Then Return
-			ClickAway("Right")
-			Return
-		EndIf
-	EndIf
-
-	; update Logs and History file
-	If $g_aUpgradeNameLevel[1] = "Town Hall" Then
+	If $upgradeName = "Town Hall" Then
 		If _Sleep(1000) Then Return
 		If _ColorCheck(_GetPixelColor(340, 510, True), Hex(0xFFCC7F, 6), 20, Default, "AutoUpgrade") And _ColorCheck(_GetPixelColor(510, 510, True), Hex(0xDDF685, 6), 20, Default, "AutoUpgrade") Then
 			SetLog("Detected Before you upgrade warning window", $COLOR_INFO)
@@ -801,61 +872,37 @@ Func DoUpgrade($bTest = False, $bUpgradeLowCost = False)
 			If _Sleep(1000) Then Return
 		EndIf
 	EndIf
-	
-	SetLog("Launched upgrade of " & $g_aUpgradeNameLevel[1] & " to level " & $g_aUpgradeNameLevel[2] + 1 & " successfully !", $COLOR_SUCCESS)
-	
+
+	; update Logs and History file
 	If IsGemOpen(True) Then
 		ClickAway("Right")
 		SetLog("Something is wrong, Gem Window Opened", $COLOR_ERROR)
-		ClickAway("Right")
-	Else
-		SetLog(" - Cost : " & _NumberFormat($g_aUpgradeResourceCostDuration[1]) & " " & $g_aUpgradeResourceCostDuration[0], $COLOR_SUCCESS)
-		SetLog(" - Duration : " & $g_aUpgradeResourceCostDuration[2], $COLOR_SUCCESS)
-		AutoUpgradeLog(False, $g_aUpgradeNameLevel[1], $g_aUpgradeNameLevel[2], $g_aUpgradeResourceCostDuration[1], $g_aUpgradeResourceCostDuration[2])
+		If IsUpgradeWindowOpen() Then Click(810, 120, 1, 0, "Close Upgrade Window")
+		Return False
 	EndIf
 
+	SetLog("Launched upgrade of " & $upgradeName & " successfully !", $COLOR_SUCCESS)
+	SetLog(" - Cost : " & _NumberFormat($g_aUpgradeResourceCostDuration[1]) & " " & $g_aUpgradeResourceCostDuration[0], $COLOR_SUCCESS)
+	SetLog(" - Duration : " & $g_aUpgradeResourceCostDuration[2], $COLOR_SUCCESS)
+	AutoUpgradeLog(False, $upgradeName, "", $g_aUpgradeResourceCostDuration[1], $g_aUpgradeResourceCostDuration[2])
+	If IsUpgradeWindowOpen() Then Click(810, 120, 1, 0, "Close Upgrade Window")
 	Return True
 EndFunc
 
 Func DoUpgradeHero($sHeroName = "Barbarian King", $Cost = "1000", $CostType = "DE")
-	Local $aCheckAreaKing[4] = [100, 360, 190, 420]
-	Local $aCheckAreaQueen[4] = [250, 360, 350, 420]
-	Local $aCheckAreaPrince[4] = [400, 360, 490, 420]
-	Local $aCheckAreaWarden[4] = [450, 360, 540, 420]
-	Local $aCheckAreaChampion[4] = [600, 360, 690, 420]
-	Local $aCheckAreaDuke[4] = [750, 360, 840, 420]
-	Local $aCheckArea, $bRet = False
+
+	Local $bRet = False
 	Local $iHeroUpgradeTime = ""
-	
-	Switch $sHeroName
-		Case "Barbarian King"
-			$aCheckArea = $aCheckAreaKing
-		Case "Archer Queen"
-			$aCheckArea = $aCheckAreaQueen
-		Case "Minion Prince"
-			$aCheckArea = $aCheckAreaPrince
-		Case "Grand Warden"
-			$aCheckArea = $aCheckAreaWarden
-		Case "Royal Champion", "Royal Champ"
-			$aCheckArea = $aCheckAreaChampion
-		Case "Dragon Duke"
-			$aCheckArea = $aCheckAreaDuke
-		Case Else
-			Setlog("What Hero? banana", $COLOR_DEBUG2)
-			$aCheckArea = $aCheckAreaKing
-	EndSwitch
-	
+
 	If Not IsUpgradeWindowOpen() Then
 		SetLog("Unable to Verify Upgrade Window", $COLOR_DEBUG2)
-		ClickAway()
-		ClickAway()
 		Return
 	Else
 		$iHeroUpgradeTime = getHeroUpgradeTime(730, 546) ; get duration
 		Click(625, 545) ;click upgrade button
-		
+
 		If _Sleep(1000) Then Return
-		
+
 		; update Logs and History file
 		SetLog("Launched upgrade for Hero : " & $sHeroName & " successfully !", $COLOR_SUCCESS)
 
@@ -870,36 +917,20 @@ Func DoUpgradeHero($sHeroName = "Barbarian King", $Cost = "1000", $CostType = "D
 			AutoUpgradeLog(False, $sHeroName, "??", $Cost, $CostType)
 			$bRet = True
 		EndIf
-		
+
 		If $g_bUseHeroBooks Then
 			Local $HeroUpgradeTime = ConvertOCRTime("UseHeroBooks", $iHeroUpgradeTime, False)
 			If $HeroUpgradeTime >= ($g_iHeroMinUpgradeTime * 1440) Then
 				SetLog("Hero Upgrade Time: [" & $HeroUpgradeTime & "] minutes", $COLOR_DEBUG)
 				SetLog("MinUpgradeTime on Setting: [" & ($g_iHeroMinUpgradeTime * 1440) & "] minutes", $COLOR_DEBUG)
-				If IsHeroHallWindow() Then 
-					SetLog("Looking if Hero Books avail", $COLOR_ACTION)
-					If QuickMIS("BC1", $g_sImgHeroBooks, $aCheckArea[0], $aCheckArea[1], $aCheckArea[2], $aCheckArea[3]) Then ; search image Hero books on Hero Hall
-						SetLog("You Have hero book available", $COLOR_INFO)
-						Click($g_iQuickMISX, $g_iQuickMISY, 1, 0, "Hero Books")
-						If _Sleep(500) Then return
-						If WaitforPixel(420, 435, 421, 435, "2F93CF", 10, 1, "Confirm Use Book") Then
-							Click(420, 430, 1, 0, "Confirm Use Book")
-						EndIf
-						SetLog("Successfully using Hero Book", $COLOR_SUCCESS)
-					Else
-						SetLog("No Hero Book Available", $COLOR_DEBUG2)
-					EndIf
-				Else
-					SetLog("Unable to verify Hero Hall Window", $COLOR_DEBUG2)
-				EndIf
 			Else
 				SetLog("Use Hero Books enabled, but hero Upgrade time < " & $g_iHeroMinUpgradeTime & " Days", $COLOR_DEBUG2)
 			EndIf
 		EndIf
 		If _Sleep(500) Then Return
-		Clickaway() ; close Hero Hall window
 	EndIf
-	
+
+	If IsUpgradeWindowOpen() Then Click(810, 120, 1, 0, "Close Upgrade Window")
 	Return $bRet
 EndFunc
 
@@ -930,20 +961,20 @@ Func PlaceNewBuildingFromShop($sUpgrade = "wall", $bZoomedIn = False, $iCost = 0
 		Case "Traps"
 			$ImageDir = $g_sImgShopTraps
 	EndSwitch
-	
+
 	;If StringInStr($sUpgrade, "Hut") > 0 Then $sUpgrade = "Builder's Hut"
 	If StringInStr($sUpgrade, "Collector") > 0 Then $sUpgrade = "Elixir Collector"
 	;If StringInStr($sUpgrade, "Mine") > 0 Then $sUpgrade = "Gold Mine"
 
 	Local $sImgUpgrade = StringStripWS($sUpgrade, $STR_STRIPALL)
 	SetLog("ImgUpgrade : " & $sUpgrade & "=" & $sImgUpgrade & "*", $COLOR_INFO)
-	
+
 	If $sUpgradeType = "Army" Then
 		If Not QuickMIS("BC1", $ImageDir, 20, 225, 830, 535) Then
 			ClickDrag(700, 330, 200, 330)
 		EndIf
 	EndIf
-	
+
 	If QuickMIS("BFI", $ImageDir & $sImgUpgrade & "*", 20, 225, 830, 535) Then
 		SetLog("Found " & $sImgUpgrade & " on [" & $g_iQuickMISX & "," & $g_iQuickMISY &"]", $COLOR_SUCCESS)
 		Click($g_iQuickMISX, $g_iQuickMISY)
@@ -968,7 +999,7 @@ Func PlaceNewBuildingFromShop($sUpgrade = "wall", $bZoomedIn = False, $iCost = 0
 			If Not $g_bRunState Then Return
 			If QuickMIS("BC1", $g_sImgGreenCheck & "GreenArrow\", $tmpX - 80, $tmpY - 80, $tmpX + 80, $tmpY + 80) Then
 			;If QuickMIS("BFI", $g_sImgGreenCheck & "GreenCheck*", $tmpX - 40, $tmpY - 40, $tmpX + 40, $tmpY + 40) Then
-				If isInsideDiamondXY($g_iQuickMISX, $g_iQuickMISY) Then 
+				If isInsideDiamondXY($g_iQuickMISX, $g_iQuickMISY) Then
 					SetLog("Found GreenArrow on [" & $g_iQuickMISX & "," & $g_iQuickMISY &"]", $COLOR_SUCCESS)
 					Click($g_iQuickMISX, $g_iQuickMISY, 1, 0, "Green Arrow")
 					$tmpX = $g_iQuickMISX
@@ -1006,7 +1037,7 @@ Func PlaceNewBuildingFromShop($sUpgrade = "wall", $bZoomedIn = False, $iCost = 0
 		If $sUpgradeType = "Traps" Then Click($g_iQuickMISX, $g_iQuickMISY)
 		SetLog("Placed " & $sUpgrade & " on Main Village! [" & $g_iQuickMISX & "," & $g_iQuickMISY & "]", $COLOR_SUCCESS)
 		If _Sleep(1000) Then Return
-		If $bWait10s Then 
+		If $bWait10s Then
 			_SleepStatus(10000)
 		ElseIf $bWait10s And $sUpgrade = "Archer Tower" Then
 			_SleepStatus(15000)
@@ -1180,7 +1211,7 @@ Func SearchGreenZone()
 		SetLog("Place New Building Only Supported for Classic/Jungle/Magic Scenery", $COLOR_ERROR)
 		Return False
 	EndIf
-	
+
 	Local $iTop = 0, $iRight = 0, $iBottom = 0, $iLeft = 0, $sArea
 	Local $aFreeTile = QuickMIS("CNX", $g_sImgAUpgradeGreenZone, $g_InnerDiamondLeft, $g_InnerDiamondTop, $g_InnerDiamondRight, $g_InnerDiamondBottom)
 	If IsArray($aFreeTile) And UBound($aFreeTile) > 0 Then
@@ -1202,7 +1233,7 @@ Func SearchGreenZone()
 	$sArea = $aiArea[0][0]
 	If Not $g_bRunState Then Return
 	;Local $x, $y, $Offset = 300, $iCount = 0
-	
+
 	;Local $aArea = StringSplit($CocDiamondDCD, "|", $STR_NOCOUNT)
 	;;426,53|779,318|426,585|73,318
 	;If IsArray($aArea) And UBound($aArea) > 0 Then
@@ -1259,98 +1290,29 @@ Func SearchGreenZone()
 	Return False
 EndFunc
 
-Func ClickDragAUpgrade($Direction = "Up", $DragCount = 1)
+Func ClickDragAUpgrade()
 	If Not $g_bRunState Then Return
-	Local $x = 400, $yUp = 130, $yDown = 800, $Delay = 1500, $YY = 0
-	ClickMainBuilder()
-	If $Direction = "up" Then
-		Local $Tmp = QuickMIS("CNX", $g_sImgResourceIcon, 440, 300, 600, 410)
-		If IsArray($Tmp) And UBound($Tmp) > 0 Then
-			_ArraySort($Tmp, 1, 0, 0, 2)
-			$x = $Tmp[0][1] - 50
-			$YY = $Tmp[0][2]
-			If $YY > 350 Then $YY = 350 ;no over scroll
-			If $g_bDebugSetLog Then SetLog("DragUpY = " & $YY)
-			If Number($YY) < 300 Then
-				SetLog("No need to dragUp!", $COLOR_INFO)
-				Return
-			EndIf
-		Else
-			$YY = 150
-		EndIf
-	EndIf
+	Local $x = 660, $yUp = 150, $yDown = 540, $Delay = 1500, $YY = 0
 
-	For $checkCount = 0 To 2
-		If Not $g_bRunState Then Return
-		If IsBuilderMenuOpen() Then ;check upgrade window border
-			Switch $Direction
-				Case "Up"
-					If $YY < 100 Then $YY = 150
-					If $DragCount > 1 Then
-						For $i = 1 To $DragCount
-							ClickDrag($x, $YY, $x, $yUp) ;drag up
-						Next
-					Else
-						ClickDrag($x, $YY, $x, $yUp) ;drag up
-					EndIf
-					If _Sleep(1000) Then Return
-				Case "Down"
-					ClickDrag($x, $yUp, $x, $yDown) ;drag to bottom
-					If WaitforPixel(510, 90, 512, 91, "FFFFFF", 10, 1, "ClickDragAUpgrade") Then
-						ClickDrag($x, $yUp, $x, $yDown) ;drag to bottom
-					EndIf
-					If _Sleep(5000) Then Return
-			EndSwitch
-			If $g_bDebugSetLog Then SetLog("Buildermenu Drag " & ($Direction = "Up" ? "Up" : "Down"), $COLOR_ACTION)
-		EndIf
-		If IsBuilderMenuOpen() Then ;check upgrade window border
-			If $g_bDebugSetLog Then SetLog("Upgrade Window Exist", $COLOR_INFO)
-			Return True
-		Else
-			If $g_bDebugSetLog Then SetLog("Upgrade Window Gone!", $COLOR_DEBUG)
-			ClickMainBuilder()
-			If _Sleep(1000) Then Return
-		EndIf
-	Next
-	Return False
+	ClickDrag(660, 540, 660, 140) ;drag up
+
 EndFunc ;==>ClickDragAUpgrade
 
-Func ClickMainBuilder($bSetLog = False, $Counter = 3)
+Func OpenMainBuilder()
 	If Not $g_bRunState Then Return
-	Local $b_WindowOpened = False
-	; open the builders menu
-	If Not IsBuilderMenuOpen() Then
-		If $bSetLog Then SetLog("Opening BuilderMenu", $COLOR_ACTION)
-		Click(400, 28)
-		If _Sleep(1000) Then Return
-	EndIf
-	If _Sleep(50) Then Return
+	Local $bRet = False
 
-	If IsBuilderMenuOpen() Then
-		If $bSetLog Then SetLog("Check BuilderMenu, Opened", $COLOR_SUCCESS)
-		$b_WindowOpened = True
-	Else
-		For $i = 1 To $Counter
-			If Not $g_bRunState Then Return
-			If _Sleep(50) Then Return
-			If $bSetLog Then SetLog("BuilderMenu Closed, trying again!", $COLOR_DEBUG)
-			If IsFullScreenWindow() Then
-				Click(825,45)
-				If _Sleep(1000) Then Return
-			EndIf
-			Click(400, 28)
-			If _Sleep(1000) Then Return
-			If IsBuilderMenuOpen() Then
-				$b_WindowOpened = True
-				ExitLoop
-			EndIf
-		Next
-		If Not $b_WindowOpened Then
-			If $bSetLog Then SetLog("Something is wrong with upgrade window, already tried 3 times!", $COLOR_DEBUG)
-		EndIf
+	; open the builders menu
+	If _ColorCheck(_GetPixelColor(753, 594, True), Hex(0xFCC610, 6), 10, Default, "Orange Build Button") Then
+		SetLog("opening Builder menu", $COLOR_ACTION)
+		Click(800, 600, 1, 0, "Click Builder Button")
 	EndIf
-	Return $b_WindowOpened
-EndFunc ;==>ClickMainBuilder
+
+	WaitforPixel(835, 35, 836, 35, "D0151A", 20, 2) ;check red x upper right corner
+	If QuickMIS("BC1", $g_sImgUpgradeMenu, 600, 15, 650, 30) Then $bRet = True
+
+	Return $bRet
+EndFunc ;==>OpenMainBuilder
 
 Func GoGoblinMap()
 	If Not $g_bRunState Then Return
@@ -1400,7 +1362,7 @@ EndFunc
 
 Func IsTHLevelAchieved()
 	Local $THLevelAchieved = False
-	
+
 	If $g_iTownHallLevel >= $g_aiCmbRushTHOption[0] + 9 Then ;if option to only upgrade after TH level achieved enabled
 		$THLevelAchieved = True
 	Else
@@ -1413,10 +1375,11 @@ EndFunc
 Func getMostBottomCost()
 	If Not $g_bRunState Then Return
 	Local $TmpUpgradeCost, $ret
-	Local $Icon = QuickMIS("CNX", $g_sImgResourceIcon, 440, 340, 590, 408)
+	Local $Icon = QuickMIS("CNX", $g_sImgUpgradeListCorner, 830, 100, 860, 585)
 	If IsArray($Icon) And UBound($Icon) > 0 Then
+		RemoveDupCNX($Icon)
 		_ArraySort($Icon, 1, 0, 0, 2) ;sort by y coord, descending
-		$TmpUpgradeCost = getOcrAndCapture("coc-buildermenu-cost", $Icon[0][1], $Icon[0][2] - 12, 120, 20, True) ;check most bottom upgrade cost
+		$TmpUpgradeCost = getBuilderMenuCost(730, $Icon[0][2] + 25)
 		$ret = $Icon[0][0] & "|" & $TmpUpgradeCost
 	EndIf
 	Return $ret
@@ -1426,16 +1389,11 @@ Func FindTHInUpgradeProgress()
 	If Not $g_bRunState Then Return
 	Local $bRet = False
 
-	If QuickMIS("BC1", $g_sImgBuilderMenu, 250, 85, 400, 275) Then
-		$g_iXFindUpgrade = $g_iQuickMISX - 30
-		SetLog("XFindUpgrade = " & $g_iXFindUpgrade, $COLOR_SUCCESS)
-	EndIf
-
 	Local $Progress = QuickMIS("CNX", $g_sImgAUpgradeHour, 440, 90, 550, 280)
 	If IsArray($Progress) And UBound($Progress) > 0 Then
 		For $i = 0 To UBound($Progress) - 1
-			Local $UpgradeName = getBuildingName($g_iXFindUpgrade, $Progress[$i][2] - 5) ;get upgrade name and amount
-			If StringInStr($UpgradeName[0], "Town", 1) Then
+			Local $UpgradeName = getBuildingName(560, $Progress[$i][2] - 5) ;get upgrade name and amount
+			If StringInStr($UpgradeName, "Town", 1) Then
 				$bRet = True
 				ExitLoop
 			EndIf
@@ -1457,7 +1415,7 @@ Func CheckPlaceBuilder($bTest = False)
 	Return $bRet
 EndFunc
 
-Func AutoUpgradeLog($bNew = False, $aUpgradeName = "Traps", $iUpgradeLevel = 1, $iCost = 0 , $iDuration = 0)
+Func AutoUpgradeLog($bNew = False, $sUpgradeName = "Traps", $iUpgradeLevel = 1, $iCost = 0 , $iDuration = 0)
 	If Not $g_bRunState Then Return
 	Local $txtAcc = $g_iCurAccount + 1
 	Local $txtAccName = $g_sProfileCurrentName
@@ -1466,13 +1424,13 @@ Func AutoUpgradeLog($bNew = False, $aUpgradeName = "Traps", $iUpgradeLevel = 1, 
 	$sTxtUpgradeLog = @CRLF & _NowDate() & " " & _NowTime() & " [" & $txtAcc & "] " & $txtAccName & ($bNew ? " - Placing New Building: " : " - Upgrading ")
 	$sTxtUpgradeLogToFile = "[" & $txtAcc & "] " & $txtAccName & ($bNew ? " - Placing New Building: " : " - Upgrading ")
 	If $bNew Then
-		$sTxtUpgradeLog &= $aUpgradeName
-		$sTxtUpgradeLogToFile &= $aUpgradeName
+		$sTxtUpgradeLog &= $sUpgradeName
+		$sTxtUpgradeLogToFile &= $sUpgradeName
 		_GUICtrlEdit_AppendText($g_hTxtAutoUpgradeLog, $sTxtUpgradeLog)
 		_FileWriteLog($sUpgradeLogFile, $sTxtUpgradeLogToFile)
 	Else
-		$sTxtUpgradeLog &= $aUpgradeName & " to level " & $iUpgradeLevel + 1 & " Cost = " & $iCost & " Duration = " & $iDuration
-		$sTxtUpgradeLogToFile &= $aUpgradeName & " to level " & $iUpgradeLevel + 1 & " Cost = " & $iCost & " Duration = " & $iDuration
+		$sTxtUpgradeLog &= $sUpgradeName & " to level " & $iUpgradeLevel + 1 & " Cost = " & $iCost & " Duration = " & $iDuration
+		$sTxtUpgradeLogToFile &= $sUpgradeName & " to level " & $iUpgradeLevel + 1 & " Cost = " & $iCost & " Duration = " & $iDuration
 		_GUICtrlEdit_AppendText($g_hTxtAutoUpgradeLog, $sTxtUpgradeLog)
 		_FileWriteLog($sUpgradeLogFile, $sTxtUpgradeLogToFile)
 	EndIf
@@ -1503,27 +1461,11 @@ EndFunc
 
 Func IsUpgradeWindowOpen()
 	Local $bRet = False
-	
+
 	If _ColorCheck(_GetPixelColor(810, 130, True), Hex(0x635550, 6), 10, Default, "IsUpgradeWindowOpen") _ ; Brown color under red x
-		And _ColorCheck(_GetPixelColor(810, 120, True), Hex(0xDB2025, 6), 10, Default, "IsUpgradeWindowOpen") Then ; Red color under x 
+		And _ColorCheck(_GetPixelColor(810, 120, True), Hex(0xDB2025, 6), 10, Default, "IsUpgradeWindowOpen") Then ; Red color under x
 		$bRet = True
 	EndIf
-	Return $bRet
-EndFunc
-
-Func IsBuilderMenuOpen()
-	If Not $g_bRunState Then Return
-	Local $bRet = False
-	Local $aBorder0[4] = [370, 73, 0xFFFFFF, 20]
-	Local $aBorder1[4] = [500, 73, 0xFFFFFF, 20]
-	Local $sTriangle
-	If _CheckPixel($aBorder0, True) And _CheckPixel($aBorder1, True) Then
-		$bRet = True ;got correct color for border
-	Else
-		If $g_bDebugSetLog Then SetLog("IsBuilderMenuOpen Border0 Color Not Matched: " & _GetPixelColor($aBorder0[0], $aBorder0[1], True), $COLOR_DEBUG1)
-		If $g_bDebugSetLog Then SetLog("IsBuilderMenuOpen Border1 Color Not Matched: " & _GetPixelColor($aBorder1[0], $aBorder1[1], True), $COLOR_DEBUG1)
-	EndIf
-
 	Return $bRet
 EndFunc
 
@@ -1555,66 +1497,24 @@ Func DoGearUp($x, $y)
 	EndIf
 EndFunc
 
-Func CheckBuilderPotion()
-	If Not $g_bRunState Then Return
-	If $g_bUseBuilderPotion And $g_iFreeBuilderCount = 0 Then
-		SetLog("Checking for Use Builder Potion", $COLOR_INFO)
-		If _Sleep(500) Then Return
-		If QuickMIS("BC1", $g_sImgAUpgradeHour, 480, 105, 560, 140) Then
-			Local $sUpgradeTime = getBuilderLeastUpgradeTime($g_iQuickMISX - 50, $g_iQuickMISY - 8)
-			Local $mUpgradeTime = ConvertOCRTime("Least Upgrade", $sUpgradeTime)
-			If $mUpgradeTime > 540 Then
-				SetLog("Upgrade time > 9h, will use Builder Potion", $COLOR_INFO)
-				Click($g_iQuickMISX, $g_iQuickMISY)
-				If _Sleep(1000) Then Return
-				If IsUpgradeWindowOpen() Then 
-					ClickAway()
-					If _Sleep(500) Then Return
-					ClickAway()
-					If _Sleep(500) Then Return
-				EndIf
-				If IsHeroHallWindow() Then 
-					ClickAway()
-					If _Sleep(1000) Then return
-				EndIf
-				If ClickB("BuilderPot") Then
-					If _Sleep(1000) Then Return
-					If QuickMIS("BC1", $g_sImgBuilderPotion, 425, 365, 530, 450) Then 
-						Click($g_iQuickMISX, $g_iQuickMISY)
-						SetLog("Builder Boosted using potion", $COLOR_SUCCESS)
-						ClickAway("Right")
-					EndIf
-				Else
-					SetLog("BuilderPot Not Found", $COLOR_DEBUG)
-					ClickAway("Right")
-				EndIf
-			Else
-				SetLog("Upgrade time < 9h, cancel using builder potion", $COLOR_DEBUG2)
-			EndIf
-		Else
-			SetLog("Failed to read Upgrade time on BuilderMenu", $COLOR_DEBUG2)
-		EndIf
-	EndIf
-EndFunc
-
 ;------------------------------------------
 ;old unused func below
 ;------------------------------------------
-Func AutoUpgradeLogPlacingWall($aUpgradeNameLevel = Default, $aUpgradeResourceCostDuration = Default)
+Func AutoUpgradeLogPlacingWall($sUpgradeNameLevel = Default, $aUpgradeResourceCostDuration = Default)
 	If Not $g_bRunState Then Return
 	Local $txtAcc = $g_iCurAccount
 	Local $txtAccName = $g_asProfileName[$g_iCurAccount]
 
-	If $aUpgradeNameLevel = Default Then Return
+	If $sUpgradeNameLevel = Default Then Return
 	If $aUpgradeResourceCostDuration = Default Then Return
 
 	_GUICtrlEdit_AppendText($g_hTxtAutoUpgradeLog, _
 			@CRLF & _NowDate() & " " & _NowTime() & " [" & $txtAcc + 1 & "] " & $txtAccName & _
-			" - Placing New Building: " & $aUpgradeNameLevel[1] & _
+			" - Placing New Building: " & $sUpgradeNameLevel[1] & _
 			" - Duration : " & $aUpgradeResourceCostDuration[2])
 
 	_FileWriteLog($g_sProfileLogsPath & "\AutoUpgradeHistory.log", " [" & $txtAcc + 1 & "] " & $txtAccName & _
-			" - Placing New Building: " & $aUpgradeNameLevel[1] & _
+			" - Placing New Building: " & $sUpgradeNameLevel[1] & _
 			" - Duration : " & $aUpgradeResourceCostDuration[2])
 
 	Return True
@@ -1706,9 +1606,9 @@ EndFunc ;==>AUNewBuildings
 
 Func FindNewUpgrade($bTest = False)
 	If Not $g_bRunState Then Return
-	Local $aTmpCoord, $aBuilding[0][7], $UpgradeCost, $aUpgradeName, $UpgradeType = ""
-	If Not ClickMainBuilder($bTest) Then Return
-	$aTmpCoord = QuickMIS("CNX", $g_sImgAUpgradeObstNew, $g_iXFindUpgrade, 73, 400, 390)
+	Local $aTmpCoord, $aBuilding[0][7], $UpgradeCost, $sUpgradeName, $UpgradeType = ""
+	If Not OpenMainBuilder() Then Return
+	$aTmpCoord = QuickMIS("CNX", $g_sImgAUpgradeObstNew, 560, 73, 400, 390)
 	If IsArray($aTmpCoord) And UBound($aTmpCoord) > 0 Then
 		If Not $g_bRunState Then Return
 		_ArraySort($aTmpCoord, 0, 0, 0, 2)
@@ -1720,10 +1620,10 @@ Func FindNewUpgrade($bTest = False)
 		Next
 
 		For $j = 0 To UBound($aBuilding) -1
-			$aUpgradeName = getBuildingName($aBuilding[$j][3], $aBuilding[$j][2] - 12) ;get upgrade name and amount
+			$sUpgradeName = getBuildingName($aBuilding[$j][3], $aBuilding[$j][2] - 12) ;get upgrade name and amount
 			$UpgradeCost = getOcrAndCapture("coc-buildermenu-cost", $aBuilding[$j][1], $aBuilding[$j][2] - 12, 120, 25, True)
-			$aBuilding[$j][4] = $aUpgradeName[0]
-			$aBuilding[$j][5] = $aUpgradeName[1]
+			$aBuilding[$j][4] = $sUpgradeName
+			$aBuilding[$j][5] = 1
 			$aBuilding[$j][6] = Number($UpgradeCost)
 			If $g_bDebugSetLog Then SetLog("[" & $j & "] Building: " & $aBuilding[$j][4] & ", Cost=" & $aBuilding[$j][6] & " Coord [" &  $aBuilding[$j][1] & "," & $aBuilding[$j][2] & "]", $COLOR_DEBUG)
 		Next
@@ -1753,7 +1653,7 @@ Func SearchBuilder($bTest = False)
 
 	Local $ZoomedIn = False, $a_Builder = False
 
-	If Not ClickMainBuilder($bTest) Then Return False
+	If Not OpenMainBuilder() Then Return False
 	If _Sleep(500) Then Return
 
 	If Not $g_bRunState Then Return
@@ -1773,14 +1673,14 @@ Func SearchBuilder($bTest = False)
 					If _Sleep(1000) Then Return ;wait builder menu closed
 					If SearchGreenZone() Then
 						$ZoomedIn = True
-						ClickMainBuilder($bTest)
+						OpenMainBuilder()
 					Else
 						ExitLoop ;zoomin failed, cancel placing newbuilding
 					EndIf
 				EndIf
 
 				If PlaceNewBuilding($NewCoord[$j][1], $NewCoord[$j][2], $bTest, False) Then ;False is for IsWall var
-					ClickMainBuilder($bTest)
+					OpenMainBuilder()
 					ExitLoop
 				Else
 					ExitLoop ;Place NewBuilding failed, cancel placing newbuilding
@@ -1806,9 +1706,9 @@ Func FindEssential()
 			If QuickMIS("BC1",$g_sImgAUpgradeObstGear, $aTmpCoord[$i][1] - 230, $aTmpCoord[$i][2] - 10, $aTmpCoord[$i][1] - 130, $aTmpCoord[$i][2] + 10) Then ContinueLoop ;skip geared and new
 			$UpgradeName = getBuildingName(280, $aTmpCoord[$i][2] - 12) ;get upgrade name and amount
 			For $j = 0 To UBound($g_aichkEssentialUpgrade) - 1
-				SetDebugLog($UpgradeName[0] & "|" & $g_aEssentialBuilding[$j])
-				If $g_aichkEssentialUpgrade[$j] > 0 And $UpgradeName[0] = $g_aEssentialBuilding[$j] Then
-					_ArrayAdd($aBuilding, String($aTmpCoord[$i][0]) & "|" & $aTmpCoord[$i][1] & "|" & Number($aTmpCoord[$i][2]) & "|" & String($UpgradeName[0]) & "|" & Number($UpgradeName[1])) ;compose the array
+				SetDebugLog($UpgradeName & "|" & $g_aEssentialBuilding[$j])
+				If $g_aichkEssentialUpgrade[$j] > 0 And $UpgradeName = $g_aEssentialBuilding[$j] Then
+					_ArrayAdd($aBuilding, String($aTmpCoord[$i][0]) & "|" & $aTmpCoord[$i][1] & "|" & Number($aTmpCoord[$i][2]) & "|" & String($UpgradeName) & "|" & Number(1)) ;compose the array
 				EndIf
 			Next
 		Next
@@ -1826,7 +1726,7 @@ Func AutoUpgradeSearchNewBuilding($bTest = False)
 	If Not $g_bRunState Then Return
 	SetLog("Search For Place New Building", $COLOR_DEBUG)
 
-	If Not ClickMainBuilder($bTest) Then Return False
+	If Not OpenMainBuilder() Then Return False
 	If _Sleep(500) Then Return
 
 	If FindTHInUpgradeProgress() Then
@@ -1863,14 +1763,14 @@ Func AutoUpgradeSearchNewBuilding($bTest = False)
 						If _Sleep(1000) Then Return ;wait builder menu closed
 						If SearchGreenZone() Then
 							$ZoomedIn = True
-							ClickMainBuilder($bTest)
+							OpenMainBuilder()
 						Else
 							ExitLoop ;zoomin failed, cancel placing newbuilding
 						EndIf
 					EndIf
 
 					If PlaceNewBuilding($NewCoord[$j][1], $NewCoord[$j][2], $bTest, $IsWall) Then
-						ClickMainBuilder($bTest)
+						OpenMainBuilder()
 						$z = 0 ;reset
 						If Not AutoUpgradeCheckBuilder() Then ExitLoop
 						ContinueLoop 2
@@ -1885,7 +1785,7 @@ Func AutoUpgradeSearchNewBuilding($bTest = False)
 			SetLog("New Building Not Found", $COLOR_INFO)
 		EndIf
 
-		If Not ClickMainBuilder($bTest) Then Return False
+		If Not OpenMainBuilder() Then Return False
 		If $g_bChkRushTH Then ;add RushTH priority TownHall, Giga Tesla, Giga Inferno //skip if will use builder for lowcost
 			SetLog("Search RushTHPriority Building on Builder Menu", $COLOR_INFO)
 			Local $aResult = FindUpgrade()
@@ -1942,7 +1842,7 @@ Func AutoUpgradeSearchNewBuilding($bTest = False)
 			ExitLoop
 		EndIf
 		If Not $g_bRunState Then Return
-		ClickDragAUpgrade("up");do scroll up
+		ClickDragAUpgrade();do scroll up
 		SetLog("[" & $z & "] SameCost=" & $sameCost & " [" & $UpgradeCost & "]", $COLOR_DEBUG)
 		If _Sleep(1000) Then Return
 	Next
@@ -1958,9 +1858,9 @@ Func FindOtherDefenses()
 			If QuickMIS("BC1",$g_sImgAUpgradeObstGear, $aTmpCoord[$i][1] - 230, $aTmpCoord[$i][2] - 10, $aTmpCoord[$i][1] - 100, $aTmpCoord[$i][2] + 10) Then ContinueLoop ;skip geared and new
 			$UpgradeName = getBuildingName(280, $aTmpCoord[$i][2] - 12) ;get upgrade name and amount
 			For $j = 0 To UBound($g_aEssentialBuilding) - 1
-				SetDebugLog($UpgradeName[0] & "|" & $g_aEssentialBuilding[$j])
-				If $UpgradeName[0] = $g_aEssentialBuilding[$j] Then
-					_ArrayAdd($aBuilding, String($aTmpCoord[$i][0]) & "|" & $aTmpCoord[$i][1] & "|" & Number($aTmpCoord[$i][2]) & "|" & String($UpgradeName[0]) & "|" & Number($UpgradeName[1])) ;compose the array
+				SetDebugLog($UpgradeName & "|" & $g_aEssentialBuilding[$j])
+				If $UpgradeName = $g_aEssentialBuilding[$j] Then
+					_ArrayAdd($aBuilding, String($aTmpCoord[$i][0]) & "|" & $aTmpCoord[$i][1] & "|" & Number($aTmpCoord[$i][2]) & "|" & String($UpgradeName) & "|" & Number(1)) ;compose the array
 				EndIf
 			Next
 		Next

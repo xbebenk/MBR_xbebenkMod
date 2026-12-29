@@ -168,19 +168,6 @@ Func IsMainPageBuilderBase($iLoop = 10)
 
 EndFunc   ;==>IsMainPage
 
-Func IsMainChatOpenPage() ;main page open chat
-
-	If IsPageLoop($aChatTab, 1) Then
-		If $g_bDebugSetlog Or $g_bDebugClick Then SetLog("**Chat Open Window OK**", $COLOR_ACTION)
-		Return True
-	EndIf
-
-	If $g_bDebugSetlog Or $g_bDebugClick Then SetLog("**Chat Open Window FAIL** " & $aChatTab[0] & "," & $aChatTab[1] & " " & _GetPixelColor($aChatTab[0], $aChatTab[1], True), $COLOR_ACTION)
-	If $g_bDebugImageSave Then SaveDebugImage("IsMainChatOpenPage")
-	Return False
-
-EndFunc   ;==>IsMainChatOpenPage
-
 Func IsLaunchAttackPage()
 
 	If IsPageLoop($aFindMatchButton, 1) Then
@@ -235,7 +222,7 @@ EndFunc   ;==>IsReturnHomeBattlePage
 
 Func IsReturnHomeChestPage($bAction = True)
 	Local $bRet = False
-	If IsPageLoop($aReturnHomeChest, 1) Then
+	If QuickMIS("BC1", $g_sImgReturnHomeChest, 320, 530, 525, 595) Then
 		SetDebugLog("**Return Home Chest Window OK**", $COLOR_ACTION)
 		If IsAttackPage(False, 1) Then Return False
 		If Not $bAction Then Return True
@@ -259,6 +246,9 @@ Func IsReturnHomeChestPage($bAction = True)
 				Click(440, 520)
 				SetLog("Click Continue", $COLOR_ACTION)
 				ExitLoop
+			EndIf
+			If QuickMIS("BC1", $g_sImgContinue, 370, 480, 510, 600) Then 
+				Click($g_iQuickMISX, $g_iQuickMISY, 1, 0, "Click Continue")
 			EndIf
 			If _Sleep(1000) Then Return
 		Next
@@ -291,7 +281,7 @@ EndFunc   ;==>IsPostDefenseSummaryPage
 Func IsMultiplayerTabOpen()
 	Local $result = False
 	
-	$result = WaitforPixel(585, 65, 585, 65, "C59B73", 10, 1, "IsMultiplayerTabOpen")
+	$result = WaitforPixel(562, 62, 562, 62, "6E665B", 10, 1, "IsMultiplayerTabOpen")
 	If Not $result Then ClickAway("Right")
 	
 	If $result Then
@@ -347,21 +337,6 @@ Func IsPetHousePage($sSource = "IsPetHousePage")
 	SetDebugLog("IsPetHousePage=" & String($result))
 	Return $result
 EndFunc   ;==>IsPetHousePage
-
-Func IsBlacksmithPage($bSetLog = True, $iLoop = 5)
-	Local $aIsBlacksmithPage[4] = [824, 137, 0x887973, 20] ; Pink red top of close button
-
-	If IsPageLoop($aIsBlacksmithPage, $iLoop) Then
-		If ($g_bDebugSetlog Or $g_bDebugClick) And $bSetLog Then SetLog("**Blacksmith Window OK**", $COLOR_ACTION)
-		SetDebugLog("**Blacksmith Window OK**", $COLOR_ACTION)
-		Return True
-	EndIf
-
-	If $bSetLog Then SetLog("Cannot find Blacksmith Window...", $COLOR_ERROR) ; in case of $i = 29 in while loop
-	If $g_bDebugImageSave Then SaveDebugImage("IsBlacksmithPage")
-	If $iLoop > 1 Then AndroidPageError("IsBlacksmithPage")
-	Return False
-EndFunc   ;==>IsBlacksmithPage
 
 Func Gatcha($loop = 5)
 	For $j = 1 To 5

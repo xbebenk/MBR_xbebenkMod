@@ -28,26 +28,25 @@ Func RequestCC($sText = "", $bTest = False)
 	SetLog("Requesting Clan Castle reinforcements", $COLOR_INFO)
 	
 	If Not $g_bRunState Then Return
-	Local $aRequestButton = QuickMIS("CNX", $g_sImgRequestCCButton, 280, 600, 360, 670)
+	Local $aRequestButton = QuickMIS("CNX", $g_sImgRequestCCButton, 300, 620, 350, 670)
 	If UBound($aRequestButton) < 1 Then
 		SetLog("RequestCC: Request button not detected", $COLOR_DEBUG2)
-		checkChatTabPixel()
-		Return
+	Else
+		Switch $aRequestButton[0][0]
+			Case "AlreadyMade"
+				SetLog("Clan Castle Request has already been made", $COLOR_DEBUG2)
+			Case "Available"
+				If _GetPixelColor(345, 655, True) = "ADADAD" Then ContinueCase 
+				_makerequest($bTest, $aRequestButton[0][1], $aRequestButton[0][2])
+			Case "FullOrUnavail"
+				SetLog("Clan Castle is full or not available", $COLOR_DEBUG2)
+		EndSwitch
 	EndIf
-
-	If Not $g_bRunState Then Return
 	
-	Switch $aRequestButton[0][0]
-		Case "AlreadyMade"
-			SetLog("Clan Castle Request has already been made", $COLOR_DEBUG2)
-		Case "Available"
-			If _GetPixelColor(333, 654, True) = "ADADAD" Then ContinueCase 
-			_makerequest($bTest, $aRequestButton[0][1], $aRequestButton[0][2])
-		Case "FullOrUnavail"
-			SetLog("Clan Castle is full or not available", $COLOR_DEBUG2)
-	EndSwitch
+	If _Sleep(50) Then Return
 	
 	DonateCC(False, False, True)
+	If _Sleep(50) Then Return
 	checkChatTabPixel()
 
 	;exit from army overview
@@ -83,17 +82,27 @@ Func _makerequest($bTest = False, $x = 323, $y = 645)
 			EndIf
 		EndIf
 		
-		If $g_bUseCake Then 
-			UpdateRequest()
-			If QuickMis("BC1", $g_sImgSendRequestButton, 590, 540, 640, 600) Then
-				Click($g_iQuickMISX, $g_iQuickMISY)
-				If _Sleep(1000) Then Return
-				If QuickMis("BC1", $g_sImgSendRequestButton, 450, 400, 520, 470) Then
+		If UpdateRequest() Then
+			If QuickMis("BC1", $g_sImgSendRequestButton, 500, 400, 580, 560) Then ;lets check again the send button position with taller height
+				If Not $bTest Then 
 					Click($g_iQuickMISX, $g_iQuickMISY)
+				Else
+					SetLog("Emulate Click : [" & $g_iQuickMISX & "," & $g_iQuickMISY & "]", $COLOR_INFO)
 				EndIf
-				Return
 			EndIf
-		EndIf
+		Else
+			If $g_bUseCake Then 
+				If QuickMis("BC1", $g_sImgSendRequestButton, 590, 540, 640, 600) Then
+					Click($g_iQuickMISX, $g_iQuickMISY)
+					If _Sleep(1000) Then Return
+					If QuickMis("BC1", $g_sImgSendRequestButton, 450, 400, 520, 470) Then
+						Click($g_iQuickMISX, $g_iQuickMISY)
+					EndIf
+					SetLog("Fill Request with cake", $COLOR_INFO)
+					Return
+				EndIf
+			EndIf
+		EndIf 
 		
 		If QuickMis("BC1", $g_sImgSendRequestButton, 500, 400, 580, 560) Then ;lets check again the send button position with taller height
 			If Not $bTest Then 
@@ -102,6 +111,7 @@ Func _makerequest($bTest = False, $x = 323, $y = 645)
 				SetLog("Emulate Click : [" & $g_iQuickMISX & "," & $g_iQuickMISY & "]", $COLOR_INFO)
 			EndIf
 		EndIf
+		
 		Return
 	Else
 		SetDebugLog("Request window not verified", $COLOR_DEBUG)
@@ -111,10 +121,10 @@ EndFunc   ;==>_makerequest
 Func UpdateRequest()
 	If Not $g_bChkUpdateRequest Then Return
 	
+	Local $bNeedUpdate = False
 	Local $aArmyReqCap, $sArmyReqCap
 	Local $aSpellReqCap, $sSpellReqCap
 	Local $aSiegeReqCap, $sSiegeReqCap
-	Local $bNeedUpdate = False
 	
 	Local $sTroop1, $sSpell1, $sSiege1
 	Local $sTroop2, $sSpell2, $sSiege2
@@ -248,6 +258,7 @@ Func UpdateRequest()
 		If _Sleep(500) Then Return
 		Click(645, 535, 1, 0, "Click Confirm") ;Click Confirm
 		If _Sleep(1000) Then Return
-		Return $bNeedUpdate
 	EndIf
+	
+	Return $bNeedUpdate
 EndFunc

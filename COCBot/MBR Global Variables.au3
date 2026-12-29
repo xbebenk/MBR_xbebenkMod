@@ -83,6 +83,7 @@ Global $g_bDebugClick = False ; Debug Bot Clicks and when docked, display curren
 Global $g_bDebugFuncTime = False ; Log Function execution time (where implemented)
 Global $g_bDebugFuncCall = False ; Log Function call hierarchy (where implemented)
 Global $g_bDebugOcr = False ; Creates \Lib\Debug folder and collects OCR images of text capture plus creates OCR log file
+Global $g_bDebugOcrTS = False
 Global $g_bDebugImageSave = False ; Save images at key points to allow review/verify emulator window status
 Global $g_bDebugBuildingPos = False ; extra information about buildings detected while searching for base to attack
 Global $g_bDebugSetlogTrain = False ; verbose log information during troop training
@@ -392,7 +393,7 @@ Global $g_bInitAndroid = True ; Used to cache android config, is set to False on
 Global Const $g_iCoCReconnectingTimeout = 60000 ; When still (or again) CoC reconnecting animation then restart CoC (handled in checkObstacles)
 
 ; Special Android Emulator variables
-Global $__BlueStacks_Version, $__BlueStacks5_Version, $__MEmu_Version, $__Nox_Version, $__LDPlayer9_Version
+Global $__BlueStacks_Version, $__BlueStacks5_Version, $__MEmu_Version, $__Nox_Version, $__LDPlayer9_Version, $__MuMu_Version
 Global $__BlueStacks_Path, $__LDPlayer9_Path
 Global $__MEmu_Path
 Global $__Nox_Path
@@ -544,7 +545,7 @@ Global $eIcnOptions = $eIcnDonBlacklist
 Global $eIcnAchievements = $eIcnMain
 Global $eIcnStrategies = $eIcnBlank
 
-Global $g_aIcnTHLevel[19] = [$eIcnBlank, $eIcnBlank, $eIcnBlank, $eIcnBlank, $eHdV04, $eHdV05, $eHdV06, $eHdV07, $eHdV08, $eHdV09, $eHdV10, $eHdV11, $eHdV12, $eHdV13, $eHdV14, $eHdV15, $eHdV16, $eHdV17, $eHdV17]
+Global $g_aIcnTHLevel[20] = [$eIcnBlank, $eIcnBlank, $eIcnBlank, $eIcnBlank, $eHdV04, $eHdV05, $eHdV06, $eHdV07, $eHdV08, $eHdV09, $eHdV10, $eHdV11, $eHdV12, $eHdV13, $eHdV14, $eHdV15, $eHdV16, $eHdV17, $eHdV17, $eHdV17]
 
 ; Controls bot startup and ongoing operation
 Global Enum $eBotNoAction, $eBotStart, $eBotStop, $eBotSearchMode, $eBotClose
@@ -940,8 +941,8 @@ Global $g_iSaveGoldWall = 0, $g_iSaveElixWall = 0
 Global $g_bUpgradeSpesificWall = False, $g_iTargetWallLevel = 0, $g_iSearchWallSort = 0, $g_bAutoAdjustSaveWall = False
 
 ; Upgrading - Wall
-Global Const $g_aiWallCost[19] = [0, 1000, 5000, 10000, 20000, 30000, 50000, 75000, 100000, 200000, 500000, 1000000, 1500000, 2000000, 3000000, 4000000, 5000000, 7000000, 10000000]
-Global Const $g_aiMaxStorage[19] = [1500, 3000, 6000, 12000, 25000, 45000, 100000, 225000, 450000, 850000, 1750000, 2000000, 3000000, 4000000, 4500000, 5000000, 5500000, 6000000, 6500000]
+Global Const $g_aiWallCost[20] = [0, 1000, 5000, 10000, 20000, 30000, 50000, 75000, 100000, 200000, 500000, 1000000, 1500000, 2000000, 3000000, 4000000, 5000000, 7000000, 10000000, 12000000]
+Global Const $g_aiMaxStorage[20] = [1500, 3000, 6000, 12000, 25000, 45000, 100000, 225000, 450000, 850000, 1750000, 2000000, 3000000, 4000000, 4500000, 5000000, 5500000, 6000000, 6500000, 7000000]
 Global Const $g_aiHeroHallCost[11] = [800000, 1600000, 2300000, 3000000, 5000000, 6000000, 9000000, 10000000, 12000000, 14000000, 21000000] ; 0 = 7
 
 ; Auto Upgrade
@@ -1453,9 +1454,9 @@ Global $g_bCloudsActive = False ;True when waiting for clouds
 Global $g_bAttackActive = False ;True when attacking Village
 
 ; Search
-Global Const $g_iMaxTHLevel = 18
-Global Const $g_asTHText[13] = ["4-6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"]
-Global Const $g_aiSearchCost[$g_iMaxTHLevel] = [10, 50, 75, 110, 170, 250, 380, 580, 750, 900, 1000, 1100, 1200, 1300, 1400, 1500, 2000, 2500]
+Global Const $g_iMaxTHLevel = 19
+Global Const $g_asTHText[14] = ["4-6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"]
+Global Const $g_aiSearchCost[$g_iMaxTHLevel] = [10, 50, 75, 110, 170, 250, 380, 580, 750, 900, 1000, 1100, 1200, 1300, 1400, 1500, 2000, 2500, 3000]
 Global $g_bSearchMode = False
 Global $g_bIsSearchLimit = False
 Global $g_bIsClientSyncError = False ;If true means while searching Client Out Of Sync error occurred.
@@ -1603,7 +1604,7 @@ Global $g_avDTtroopsToBeUsed[10][2] = [["Barb", 0], ["SBarb", 0], ["Arch", 0], [
 
 ; Obstacles
 Global $g_bGfxError = False ; True when Android Gfx Errors detected that will initiate Android reboot
-Global $g_iGfxErrorCount = 0, $g_iGfxErrorMax = 5
+Global $g_iGfxErrorCount = 0, $g_iGfxErrorMax = 20
 
 ; TakeABreak - Personal Break Timer
 Global $g_bDisableBreakCheck = False
@@ -1846,108 +1847,15 @@ Global $g_InnerDiamondDiffX = 32
 Global $g_InnerDiamondDiffY = 25
 Global $g_DiamondMiddleX, $g_DiamondMiddleY
 Global $g_OuterDiamondLeft, $g_OuterDiamondRight, $g_OuterDiamondTop, $g_OuterDiamondBottom
-
-; Tambahan Pak Boss Besar (2021)
 Global $g_aVillageSize[10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 ; Blacksmith
-Global $g_aiBlacksmithPos[2] = [-1, -1] ; Position of Pet House
-Global $g_iBlacksmithLevel = 0
-Global Enum $eBarbarianPuppet, $eRageVial, $eEQBoots, $eVampstache, $eGauntlet, $eSpikyBall, $eSnakeBracelet, _
-			$eArcherPuppet, $eInvisibilityVial, $eGiantArrow, $eHealerPuppet, $eFrozenArrow, $eMagicMirror, $eActionFigure, _
-			$eHenchMenPuppet, $eDarkOrb, $eMetalPants, $eNobleIron, $eDarkCrown, $eMeteorStaff, _
-			$eEternalTome, $eLifeGem, $eRageGem, $eHealingTome, $eHeroicTorch, $eFireBall, $eLavaloonPuppet, _
-			$eSeekingShield, $eRoyalGem, $eHogRiderPuppet, $eHasteVial, $eRocketSpear, $eElectroBoots, $eEquipmentCount
-
-Global $g_asEquipmentOrderList[$eEquipmentCount][4] = [ _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtBarbarianPuppet", "Barbarian Puppet"), "BarbarianPuppet", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtRageVial", "Rage Vial"), "RageVial", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtEQBoots", "Earth Quake Boots"), "Boots", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtVampstache", "Vampstache"), "Vampstache", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtGauntlet", "Giant Gauntlet"), "Gauntlet", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtSpikyBall", "Spiky Ball"), "SpikyBall", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtSnakeBracelet", "Snake Bracelet"), "SnakeBracelet", "King", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtArcherPuppet", "Archer Puppet"), "ArcherPuppet", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtInvisibilityVial", "Invisibility Vial"), "InvisibilityVial", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtGiantArrow", "Giant Arrow"), "GiantArrow", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtHealerPuppet", "Healer Puppet"), "HealerPuppet", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtFrozenArrow", "Frozen Arrow"), "FrozenArrow", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtMagicMirror", "Magic Mirror"), "MagicMirror", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtActionFigure", "Action Figure"), "ActionFigure", "Queen", 172], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtHenchmenPuppet", "HenchMen Puppet"), "HenchMenPuppet", "Prince", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtDarkOrb", "Dark Orb"), "DarkOrb", "Prince", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtMetalPants", "Metal Pants"), "MetalPants", "Prince", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtNobleIron", "Noble Iron"), "NobleIron", "Prince", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtDarkCrown", "Dark Crown"), "DarkCrown", "Prince", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtMeteorStaff", "Meteor Staff"), "MeteorStaff", "Prince", 132], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtEternalTome", "Eternal Tome"), "EternalTome", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtLifeGem", "Life Gem"), "LifeGem", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtRageGem", "Rage Gem"), "RageGem", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtHealingTome", "Healing Tome"), "HealingTome", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtHeroicTorch", "Heroic Torch"), "HeroicTorch", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtFireBall", "Fire Ball"), "FireBall", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtLavaloonPuppet", "Lavaloon Puppet"), "LavaloonPuppet", "Warden", 210], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtSeekingShield", "Seeking Shield"), "SeekingShield", "Champion", 245], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtRoyalGem", "Royal Gem"), "RoyalGem", "Champion", 245], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtHogRiderPuppet", "Hog Rider Puppet"), "HogRiderPuppet", "Champion", 245], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtHasteVial", "Haste Vial"), "HasteVial", "Champion", 245], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtRocketSpear", "Rocket Spear"), "RocketSpear", "Champion", 245], _
-			[GetTranslatedFileIni("MBR GUI Design Child Village - Equipment", "TxtElectroBoots", "Electro Boots"), "ElectroBoots", "Champion", 245]]
-
-Global $g_aiEquipmentOrder[$eEquipmentCount] = [ _
-			$eBarbarianPuppet, $eRageVial, $eEQBoots, $eVampstache, $eGauntlet, $eSpikyBall, $eSnakeBracelet, _
-			$eArcherPuppet, $eInvisibilityVial, $eGiantArrow, $eHealerPuppet, $eFrozenArrow, $eMagicMirror, $eActionFigure, _
-			$eHenchMenPuppet, $eDarkOrb, $eMetalPants, $eNobleIron, $eDarkCrown, $eMeteorStaff, _
-			$eEternalTome, $eLifeGem, $eRageGem, $eHealingTome, $eHeroicTorch, $eFireBall, $eLavaloonPuppet, _
-			$eSeekingShield, $eRoyalGem, $eHogRiderPuppet, $eHasteVial, $eRocketSpear, $eElectroBoots]
-Global Const $g_aiEquipmentOrderIcon[$eEquipmentCount + 1] = [ $eIcnOptions, _
-			$eIcnBarbarianPuppet, $eIcnRageVial, $eIcnEQBoots, $eIcnVampstache, $eIcnGauntlet, $eIcnSpikyBall, $eIcnSnakeBracelet, _
-			$eIcnArcherPuppet, $eIcnInvisibilityVial, $eIcnGiantArrow, $eIcnHealerPuppet, $eIcnFrozenArrow, $eIcnMagicMirror, $eIcnActionFigure, _
-			$eIcnHenchmenPuppet, $eIcnDarkOrb, $eIcnMetalPants, $eIcnNobleIron, $eIcnOptions, $eIcnOptions, _
-			$eIcnEternalTome, $eIcnLifeGem, $eIcnRageGem, $eIcnHealingTome, $eIcnOptions, $eIcnFireball, $eIcnLavaloonPuppet, _
-			$eIcnSeekingShield, $eIcnRoyalGem, $eIcnHogPuppet, $eIcnHasteVial, $eIcnRocketSpear, $eIcnElectroBoots]
-Global Const $g_aiEquipmentOrderIcon2[$eEquipmentCount + 1] = [ $eIcnOptions, _
-			$eIcnKing, $eIcnKing, $eIcnKing, $eIcnKing, $eIcnKing, $eIcnKing, $eIcnKing, _
-			$eIcnQueen, $eIcnQueen, $eIcnQueen, $eIcnQueen, $eIcnQueen, $eIcnQueen, $eIcnQueen, _
-			$eIcnPrince, $eIcnPrince, $eIcnPrince, $eIcnPrince, $eIcnPrince, $eIcnPrince, _
-			$eIcnWarden, $eIcnWarden, $eIcnWarden, $eIcnWarden, $eIcnWarden, $eIcnWarden, $eIcnWarden, _
-			$eIcnChampion, $eIcnChampion, $eIcnChampion, $eIcnChampion, $eIcnChampion, $eIcnChampion]
-
-Global $g_hChkCustomEquipmentOrderEnable = 0, $g_bChkCustomEquipmentOrderEnable = False
-Global $g_hChkMinOreUpgrade = 0, $g_bChkMinOreUpgrade = False, $g_hTxtMinOreUpgrade = 0, $g_sTxtMinOreUpgrade = ""
-Global $g_hBtnEquipmentOrderSet = 0, $g_ahImgEquipmentOrderSet = 0,$g_hBtnRemoveEquipment = 0, $g_hBtnRegularOrder = 0
-Global $g_aZero10[$eEquipmentCount] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-Global $g_ahCmbEquipmentOrder = $g_aZero10
-Global $g_ahImgEquipmentOrder = $g_aZero10
-Global $g_ahImgEquipmentOrder2 = $g_aZero10
-Global $g_hChkCustomEquipmentOrder = $g_aZero10
-Global $g_bChkCustomEquipmentOrder = $g_aZero10
-Global $g_aiCmbCustomEquipmentOrder = $g_aZero10
+Global $g_sShiny = "", $g_sGlowy = "", $g_sStarry = ""
+Global $g_bChkUpgradeEquipment = False, $g_bChkSortUpgradeEquipment = False, $g_iCmbSortUpgradeEquipment = 1
 
 ; PetHouse
-Global $g_aiPetHousePos[2] = [-1, -1]
-Global $g_sPetUpgradeTime = "", $g_iPetHouseLevel = 0
-Global $g_bChkSyncSaveDE = True, $g_bChkSortPetUpgrade = False, $g_iCmbSortPetUpgrade = 0
-
-Global Enum $ePetLassi, $ePetElectroOwl, $ePetMightyYak, $ePetUnicorn, $ePetFrosty, $ePetDiggy, $ePetPoisonLizard, $ePetPhoenix, $ePetCount
-Global Const $g_asPetNames[$ePetCount] = ["Lassi", "Electro Owl", "Mighty Yak", "Unicorn", "Frosty", "Diggy", "Poison Lizard", "Phoenix"]
-Global Const $g_asPetShortNames[$ePetCount] = ["Lassi", "Owl", "Yak", "Unicorn", "Frosty", "Diggy", "Lizard", "Phoenix"]
-Global $g_bUpgradePetsEnable[$ePetCount] = [False, False, False, False]
-Global $g_aiPetLevel[$ePetCount] = [0, 0, 0, 0, 0, 0, 0, 0]
-
-Global $g_ePetLevels[$ePetCount] = [10, 10, 10, 10, 10, 10, 10, 10]
-
-#cs
-Global Const $g_aiPetUpgradeCostPerLevel[$ePetCount][$g_ePetLevels] = [ _
-		[0, 115, 130, 145, 160, 175, 190, 205, 220, 235], _; LASSI
-		[0, 135, 150, 165, 180, 195, 210, 225, 240, 255], _; Electro Owl
-		[0, 165, 185, 205, 225, 245, 255, 265, 275, 285], _; Mighty Yak
-		[0, 210, 220, 230, 240, 250, 260, 270, 280, 290], _; Unicorn
-		[0, 215, 225, 235, 245, 255, 265, 275, 285, 295], _; Frosty
-		[0, 220, 230, 240, 250, 260, 270, 280, 290, 300], _; Diggy
-		[0, 225, 235, 245, 255, 265, 275, 285, 295, 305], _; Poison Lizard
-		[0, 230, 240, 250, 260, 270, 280, 290, 300, 310]]; Phoenix
-#ce
+Global $g_bUpgradePetsEnable = False, $g_bChkSortPetUpgrade = False, $g_iCmbSortPetUpgrade = 2
+Global $g_bUsePetPotion = False
 
 ;Misc Mod
 Global $g_bSkipFirstCheckRoutine = False, $g_bSkipBB = False

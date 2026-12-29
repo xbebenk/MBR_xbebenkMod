@@ -11,27 +11,45 @@
 ; ===============================================================================================================================
 
 Func getNameBuilding($x_start, $y_start) ; getNameBuilding(242,520) -> Gets complete name and level of the buildings, bottom of screen
-	Return getOcrAndCapture("coc-build", $x_start, $y_start, 420, 27)
+	Return getOcrAndCapture("coc-build", $x_start, $y_start, 420, 24)
 EndFunc   ;==>getNameBuilding
 
-Func getGoldVillageSearch($x_start, $y_start) ;48, 69 -> Gets complete value of gold xxx,xxx while searching, top left, Getresources.au3
-	Return getOcrAndCapture("coc-v-g", $x_start, $y_start, 90, 21, True)
-EndFunc   ;==>getGoldVillageSearch
-
 Func getRemainTrainTimer($x_start, $y_start, $bNeedCapture = True) ;
-	Return getOcrAndCapture("coc-RemainTrain", $x_start, $y_start, 70, 13, True, False, $bNeedCapture)
+	Return getOcrAndCapture("coc-RemainTrain", $x_start, $y_start, 70, 13, True)
 EndFunc   ;==>getRemainTrainTimer
 
 Func getRemainBuildTimer($x_start, $y_start, $bNeedCapture = True) ;
-	Return getOcrAndCapture("coc-RemainTrain", $x_start, $y_start, 50, 10, True, False, $bNeedCapture)
+	Return getOcrAndCapture("coc-RemainTrain", $x_start, $y_start, 50, 10, True)
 EndFunc   ;==>getRemainTrainTimer
 
+Func getGoldVillageSearch($x_start, $y_start) ;48, 69 -> Gets complete value of gold xxx,xxx while searching, top left, Getresources.au3
+	Local $sRead = getOcrAndCapture("coc-v-g", $x_start, $y_start, 90, 15, True)
+	If $sRead <> "" Then 
+		Return $sRead
+	Else
+		$sRead = getOcrAndCapture("coc-v-2x", $x_start, $y_start, 90, 15, True)
+	EndIf
+	Return $sRead
+EndFunc   ;==>getGoldVillageSearch
+
 Func getElixirVillageSearch($x_start, $y_start) ;48, 69+29 -> Gets complete value of Elixir xxx,xxx, top left,  Getresources.au3
-	Return getOcrAndCapture("coc-v-e", $x_start, $y_start, 90, 21, True)
+	Local $sRead = getOcrAndCapture("coc-v-e", $x_start, $y_start, 90, 15, True)
+	If $sRead <> "" Then 
+		Return $sRead
+	Else
+		$sRead = getOcrAndCapture("coc-v-2x", $x_start, $y_start, 90, 15, True)
+	EndIf
+	Return $sRead
 EndFunc   ;==>getElixirVillageSearch
 
 Func getDarkElixirVillageSearch($x_start, $y_start) ;48, 69+57 or 69+69  -> Gets complete value of Dark Elixir xxx,xxx, top left,  Getresources.au3
-	Return getOcrAndCapture("coc-v-de", $x_start, $y_start, 75, 21, True)
+	Local $sRead = getOcrAndCapture("coc-v-de", $x_start, $y_start, 90, 15, True)
+	If $sRead <> "" Then 
+		Return $sRead
+	Else
+		$sRead = getOcrAndCapture("coc-v-2x", $x_start, $y_start, 90, 15, True)
+	EndIf
+	Return $sRead
 EndFunc   ;==>getDarkElixirVillageSearch
 
 Func getTrophyVillageSearch($x_start, $y_start) ;48, 69+99 or 69+69 -> Gets complete value of Trophies xxx,xxx , top left, Getresources.au3
@@ -51,8 +69,12 @@ Func getUpgradeResource($x_start, $y_start) ; -> Gets complete value of Gold/Eli
 EndFunc   ;==>getUpgradeResource
 
 Func getResourcesMainScreen($x_start, $y_start) ; -> Gets complete value of Gold/Elixir/Dark Elixir/Trophies/Gems xxx,xxx "VillageReport.au3"
-	Return StringReplace(getOcrAndCapture("coc-ms", $x_start, $y_start, 120, 16, True), "-", "")
+	Return StringReplace(getOcrAndCapture("coc-ms", $x_start, $y_start, 125, 16, True), "-", "")
 EndFunc   ;==>getResourcesMainScreen
+
+Func getTrophyBB($x_start = 70, $y_start = 135) ; -> Gets trophy value BB
+	Return StringReplace(getOcrAndCapture("coc-freemagicitems", $x_start, $y_start, 50, 16, True), "-", "")
+EndFunc   ;==>getTrophyMainScreen
 
 Func getResourcesLoot($x_start, $y_start) ; -> Gets complete value of Gold/Elixir after attack xxx,xxx "AttackReport"
 	Return getOcrAndCapture("coc-loot", $x_start, $y_start, 160, 22, True)
@@ -102,8 +124,20 @@ Func getChatString($x_start, $y_start, $language) ; -> Get string chat request -
 EndFunc   ;==>getChatString
 
 Func getBuilders($x_start, $y_start) ;  -> Gets Builders number - main screen --> getBuilders(324,23)  coc-profile
-	Return getOcrAndCapture("coc-Builders", $x_start, $y_start, 40, 18, True)
+	Return getOcrAndCapture("coc-Builders", $x_start, $y_start, 40, 16, True)
 EndFunc   ;==>getBuilders
+
+Func getBuildersOnMenu($x_start = 528, $y_start = 639) ;  -> Gets Builders number - on Builder menu
+	Return StringReplace(getOcrAndCapture("coc-totalreq", $x_start, $y_start, 35, 14, True), "-", "") 
+EndFunc   ;==>getBuildersOnMenu
+
+Func getBuildersBBOnMenu($x_start = 575, $y_start = 639) ;  -> Gets Builderbase Builders number - on Builder menu
+	Return StringReplace(getOcrAndCapture("coc-totalreq", $x_start, $y_start, 35, 14, True), "-", "") 
+EndFunc   ;==>getBuildersOnMenu
+
+Func getPetBuilderOnMenu($x_start = 800, $y_start = 639) ;  -> Gets Builders number - on Builder menu
+	Return getOcrAndCapture("coc-totalreq", $x_start, $y_start, 35, 14, True)
+EndFunc   ;==>getPetBuilderOnMenu
 
 Func getProfile($x_start, $y_start) ;  -> Gets Attack Win/Defense Win/Donated/Received values - profile screen --> getProfile(160,268)  troops donation
 	Return getOcrAndCapture("coc-profile", $x_start, $y_start, 55, 13, True)
@@ -207,7 +241,7 @@ Func getOcrLanguage($x_start, $y_start) ;  -> Get english language - main screen
 EndFunc   ;==>getOcrLanguage
 
 Func getOcrSpaceCastleDonate($x_start, $y_start) ;  -> Get the number of troops donated/capacity from a request
-	Return getOcrAndCapture("coc-totalreq", $x_start, $y_start, 50, 13, True)
+	Return StringReplace(getOcrAndCapture("coc-totalreq", $x_start, $y_start, 50, 13, True), "-", "")
 EndFunc   ;==>getOcrSpaceCastleDonate
 
 Func getOcrOverAllDamage($x_start, $y_start) ;  -> Get the Overall Damage %
@@ -222,123 +256,101 @@ Func getOcrPBTtime($x_start, $y_start) ;  -> Get the Time until PBT starts from 
 	Return getOcrAndCapture("coc-pbttime", $x_start, $y_start, 80, 15)
 EndFunc   ;==>getOcrPBTtime
 
-Func getBuilderLeastUpgradeTime($x_start, $y_start) ;  -> Get least upgradetime on builder menu
-	Return getOcrAndCapture("coc-buildermenu-cost", $x_start, $y_start, 100, 18, True)
+Func getBuilderLeastUpgradeTime($x_start = 775, $y_start = 66, $length = 55, $height = 14) ;  -> Get least upgradetime on builder menu
+	Return getOcrAndCapture("coc-RemainTrain", $x_start, $y_start, $length, $height, True)
 EndFunc   ;==>getBuilderLeastUpgradeTime
 
 Func getBuilderMenuCost($x_start, $y_start) ;  -> Get least upgradetime on builder menu
-	Return getOcrAndCapture("coc-buildermenu-cost", $x_start, $y_start, 100, 18, True)
+	Return getOcrAndCapture("coc-buildermenu-cost", $x_start, $y_start, 120, 18, True)
 EndFunc   ;==>getBuilderBuilderMenuCost
 
 Func getOresValues($x_start, $y_start, $ilength = 60) ;  -> Get least upgradetime on builder menu
 	Return StringReplace(getOcrAndCapture("coc-bonus", $x_start, $y_start, $ilength, 20, True), "-", "")
 EndFunc   ;==>getOresValues
 
-Func getBuildingName($x_start, $y_start, $length = 180, $height = 20) ;  -> Get BuildingName on builder menu
-	Local $BuildingName = "", $Count = 1
-	Local $Name = StringReplace(getOcrAndCapture("coc-buildermenu-name", $x_start, $y_start, $length, $height, False), "-", "")
-	If StringRegExp($Name, "x\d{1,}") Then
-		Local $aCount = StringRegExp($Name, "\d{1,}", 1) ;check if we found count of building
-		If IsArray($aCount) Then $Count = $aCount[0]
-	EndIf
+Func getBuildingName($x_start, $y_start, $length = 180, $height = 15) ;  -> Get BuildingName on builder menu
+	Local $ocrText = getOcrAndCapture("coc-buildermenu-name", $x_start, $y_start, $length, $height, False)
+    
+    ; 1. Buang tanda strip (-)
+    $ocrText = StringReplace($ocrText, "-", "")
+    
+    ; 2. Hapus pola " spasi [Karakter] spasi [Karakter]" di akhir kata menggunakan RegEx
+    ; Pola ini akan membersihkan sisa teks seperti " x i", " x l", " i z", " i i", " e r"
+    $ocrText = StringRegExpReplace($ocrText, "(?i)\s+[xilz]\s+[xilzszcj]{1,2}\s*$", "")
+    
+	; 3. Perbaikan AutoUpgrade
+    $ocrText = StringReplace($ocrText, "Coll ector", "Collector")
+    $ocrText = StringReplace($ocrText, "Wal l", "Wall")
+    $ocrText = StringReplace($ocrText, "Ske le ton", "Skeleton")
+    $ocrText = StringReplace($ocrText, "Hal l", "Hall")
+	$ocrText = StringReplace($ocrText, "Sp ring Trap", "Spring Trap")
+    $ocrText = StringReplace($ocrText, "Sp e ll", "Spell")
+    $ocrText = StringReplace($ocrText, "Bui lder s Hut", "Builder's Hut")
+    $ocrText = StringReplace($ocrText, "X Bow", "X-Bow")
+	$ocrText = StringReplace($ocrText, "Roya l Champ ion", "Royal Champion")
+	$ocrText = StringReplace($ocrText, "Giant Bomu", "Giant Bomb")
+	$ocrText = StringReplace($ocrText, "Archer o ueen", "Archer Queen")
+	$ocrText = StringReplace($ocrText, "Army C amp", "Army Camp")
 	
-	If StringLeft($Name, 2) = "l " Then 
-		$BuildingName = StringTrimLeft($Name, 2) ;remove first "l" because sometimes buildermenu border captured as "l"
-	Else
-		$BuildingName = $Name
-	EndIf
-	ReplaceQuantityX($BuildingName)
+	; 4. Perbaikan troop dan spell Laboratory
+    $ocrText = StringReplace($ocrText, "Ske le ton Trap", "Skeleton Trap")
+    $ocrText = StringReplace($ocrText, "Stone S lami i e r", "Stone Slammer")
+    $ocrText = StringReplace($ocrText, "Stone S lami er", "Stone Slammer")
+    $ocrText = StringReplace($ocrText, "L ghtning Sp e ll", "Lightning Spell")
+    $ocrText = StringReplace($ocrText, "l i lhtning Spell", "Lightning Spell")
+    $ocrText = StringReplace($ocrText, "Hea ler", "Healer")
+    $ocrText = StringReplace($ocrText, "Recal l S pe ll", "Recall Spell")
+    $ocrText = StringReplace($ocrText, "Recal l i pe ll", "Recall Spell")
+    $ocrText = StringReplace($ocrText, "Clone S p e ll", "Clone Spell")
+    $ocrText = StringReplace($ocrText, "Clone S p ell", "Clone Spell")
+    $ocrText = StringReplace($ocrText, "Jump S p e ll", "Jump Spell")
+    $ocrText = StringReplace($ocrText, "Jump S p ell", "Jump Spell")
+    $ocrText = StringReplace($ocrText, "Va lkyrie", "Valkyrie")
+    $ocrText = StringReplace($ocrText, "Wal l Breaker", "Wall Breaker")
+    $ocrText = StringReplace($ocrText, "Wal l Wrec ker", "Wall Wrecker")
+    $ocrText = StringReplace($ocrText, "Wall Wrec ker", "Wall Wrecker")
+    $ocrText = StringReplace($ocrText, "ice Block S p ell", "Ice Block Spell")
+    $ocrText = StringReplace($ocrText, "Bat S p e ll", "Bat Spell")
+    $ocrText = StringReplace($ocrText, "Ske le ton S pe ll", "Skeleton Spell")
+    $ocrText = StringReplace($ocrText, "Gob lin", "Goblin")
+    $ocrText = StringReplace($ocrText, "App rentice War Jen", "Apprentice Warden")
 	
-	Local $aResult[2]
-	$aResult[0] = $BuildingName
-	$aResult[1] = Number($Count)
-	Return $aResult
-EndFunc   ;==>getBuildingName
+	;5. Perbaikan autoupgradeBB
+	$ocrText = StringReplace($ocrText, "Hea ling Hut", "Healing Hut")
+	$ocrText = StringReplace($ocrText, "Doubl e Cannon i", "Double Cannon")
+	$ocrText = StringReplace($ocrText, "Crus her", "Crusher")
+	$ocrText = StringReplace($ocrText, "Roaste p", "Roaster")
+	$ocrText = StringReplace($ocrText, "Lai a Launcher", "Lava Launcher")
+	$ocrText = StringReplace($ocrText, "Battle Cop ter", "Battle Copter")
+	$ocrText = StringReplace($ocrText, "Doubl e Cannon", "Double Cannon")
+	$ocrText = StringReplace($ocrText, "Me ga Te la", "Mega Tesla")
+	$ocrText = StringReplace($ocrText, "Archer Towe r", "Archer Tower")
+	
+	;6. Perbaikan Star Laboratory
+	$ocrText = StringReplace($ocrText, "lyight Wi tch", "Night Witch")
+	$ocrText = StringReplace($ocrText, "Beta M nion", "Beta Minion")
+	$ocrText = StringReplace($ocrText, "Baby Dpagon", "Baby Dragon")
+	$ocrText = StringReplace($ocrText, "Sneaky Arche r", "Sneaky Archer")
+	$ocrText = StringReplace($ocrText, "Drop S hip", "Drop Ship")
+	$ocrText = StringReplace($ocrText, "Me ga Mine", "Mega Mine")
+	
+	;7. PetHouse
+	$ocrText = StringReplace($ocrText, "L A S S l", "Lassi")
+	$ocrText = StringReplace($ocrText, "Mighty y ak", "Mighty Yak")
+	$ocrText = StringReplace($ocrText, "Fros ty", "Frosty")
+	$ocrText = StringReplace($ocrText, "Sp irit Fox", "Spirit Fox")
+	
+	;8. BlackSmith
+	$ocrText = StringReplace($ocrText, "Fipe Heart", "Fire Heart")
+	$ocrText = StringReplace($ocrText, "Sp iky Ba ll", "Spiky Ball")
+	$ocrText = StringReplace($ocrText, "Roya l Ge m", "Royal Gem")
+	$ocrText = StringReplace($ocrText, "Giant Gauntle t", "Giant Gauntlet")
+	$ocrText = StringReplace($ocrText, "Me teor S taff", "Meteor Staff")
+	$ocrText = StringReplace($ocrText, "Archer Pu pp et", "Archer Puppet")
 
-Func ReplaceQuantityX(ByRef $UpgradeName)
-	;If $g_bDebugSetLog Then SetLog("ReplaceQuantityX Before :" & $UpgradeName, $COLOR_INFO)
-	If StringRegExp($UpgradeName, "x\d{1,}") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( x\d{1,})", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	If StringRegExp($UpgradeName, " x") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( x)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " l.+") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( l.+)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " l") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( l)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " \d+") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( \d+)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " \d+.+") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( \d+.+)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " \'") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( \')", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " T$") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( T$)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, " 1$") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "( 1$)", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	If StringRegExp($UpgradeName, "^' ") = 1 Then
-		Local $aReplace = StringRegExp($UpgradeName, "(^' )", 1)
-		If Ubound($aReplace) > 0 Then 
-			Local $TmpBuildingName = StringReplace($UpgradeName, $aReplace[0], "")
-			$UpgradeName = StringStripWS($TmpBuildingName, $STR_STRIPTRAILING)
-		EndIf
-	EndIf
-	
-	
-	;If $g_bDebugSetLog Then SetLog("ReplaceQuantityX After :" & $UpgradeName, $COLOR_SUCCESS)
-EndFunc
+    ;9. Bersihkan sisa spasi berlebih di awal/akhir teks hasil pembersihan
+    Return StringStripWS($ocrText, 3) 
+EndFunc   ;==>getBuildingName
 
 Func getCCBuildingName($x_start, $y_start) ;  -> Get BuildingName on builder menu
 	Local $BuildingName = "", $Count = 1
@@ -444,64 +456,12 @@ Func getRemainTPetHouse($x_start, $y_start) ; read actual time in PetHouse
 EndFunc   ;==>getRemainTPetHouse
 
 Func getRemainTHero($x_start, $y_start, $bNeedCapture = True) ; Get time remaining for hero to be ready for attack from train window, BK:443,504 AQ:504,504 GW:565:504
-	Return getOcrAndCapture("coc-remainhero", $x_start, $y_start, 55, 12, True, False, $bNeedCapture)
+	Return getOcrAndCapture("coc-remainhero", $x_start, $y_start, 55, 12, True)
 EndFunc   ;==>getRemainTHero
 
 Func getRequestRemainTime($x_start, $y_start, $bNeedCapture = True) ; Get Remain Time To request Troops
-	Return getOcrAndCapture("coc-CCremainTime", $x_start, $y_start, 30, 14, False, False, $bNeedCapture)
+	Return getOcrAndCapture("coc-CCremainTime", $x_start, $y_start, 30, 14, False)
 EndFunc   ;==>getRequestRemainTime
-
-Func getChatStringChinese($x_start, $y_start) ; -> Get string chat request - Chinese - "DonateCC.au3"
-	Local $bUseOcrImgLoc = True
-	Return getOcrAndCapture("chinese-bundle", $x_start, $y_start, 160, 15, Default, $bUseOcrImgLoc)
-EndFunc   ;==>getChatStringChinese
-
-Func getChatStringKorean($x_start, $y_start) ; -> Get string chat request - Korean - "DonateCC.au3"
-	Local $bUseOcrImgLoc = True
-	Return getOcrAndCapture("korean-bundle", $x_start, $y_start, 160, 14, Default, $bUseOcrImgLoc)
-EndFunc   ;==>getChatStringKorean
-
-Func getChatStringPersian($x_start, $y_start, $bConvert = True) ; -> Get string chat request - Persian - "DonateCC.au3"
-	Local $bUseOcrImgLoc = True
-	Local $OCRString = getOcrAndCapture("persian-bundle", $x_start, $y_start, 240, 20, Default, $bUseOcrImgLoc, True)
-	If $bConvert = True Then
-		$OCRString = StringReverse($OCRString)
-		$OCRString = StringReplace($OCRString, "A", "ا")
-		$OCRString = StringReplace($OCRString, "B", "ب")
-		$OCRString = StringReplace($OCRString, "C", "چ")
-		$OCRString = StringReplace($OCRString, "D", "د")
-		$OCRString = StringReplace($OCRString, "F", "ف")
-		$OCRString = StringReplace($OCRString, "G", "گ")
-		$OCRString = StringReplace($OCRString, "J", "ج")
-		$OCRString = StringReplace($OCRString, "H", "ه")
-		$OCRString = StringReplace($OCRString, "R", "ر")
-		$OCRString = StringReplace($OCRString, "K", "ک")
-		$OCRString = StringReplace($OCRString, "K", "ل")
-		$OCRString = StringReplace($OCRString, "M", "م")
-		$OCRString = StringReplace($OCRString, "N", "ن")
-		$OCRString = StringReplace($OCRString, "P", "پ")
-		$OCRString = StringReplace($OCRString, "S", "س")
-		$OCRString = StringReplace($OCRString, "T", "ت")
-		$OCRString = StringReplace($OCRString, "V", "و")
-		$OCRString = StringReplace($OCRString, "Y", "ی")
-		$OCRString = StringReplace($OCRString, "L", "ل")
-		$OCRString = StringReplace($OCRString, "Z", "ز")
-		$OCRString = StringReplace($OCRString, "X", "خ")
-		$OCRString = StringReplace($OCRString, "Q", "ق")
-		$OCRString = StringReplace($OCRString, ",", ",")
-		$OCRString = StringReplace($OCRString, "0", " ")
-		$OCRString = StringReplace($OCRString, "1", ".")
-		$OCRString = StringReplace($OCRString, "22", "ع")
-		$OCRString = StringReplace($OCRString, "44", "ش")
-		$OCRString = StringReplace($OCRString, "55", "ح")
-		$OCRString = StringReplace($OCRString, "66", "ض")
-		$OCRString = StringReplace($OCRString, "77", "ط")
-		$OCRString = StringReplace($OCRString, "88", "لا")
-		$OCRString = StringReplace($OCRString, "99", "ث")
-		$OCRString = StringStripWS($OCRString, 1 + 2)
-	EndIf
-	Return $OCRString
-EndFunc   ;==>getChatStringPersian
 
 Func OcrForceCaptureRegion($bForce = Default)
 	If $bForce = Default Then Return $g_bOcrForceCaptureRegion
@@ -575,3 +535,158 @@ Func getOcrImgLoc(ByRef Const $_hHBitmap, $sLanguage)
 		Return ""
 	EndIf
 EndFunc   ;==>getOcrImgLoc
+
+#include <GDIPlus.au3>
+
+Global Const $WM_OCR_TRIGGER = 0x0465
+Global Const $OCR_SHM_SIZE   = 4194304
+Global $g_hOcrMapFile        = 0
+Global $g_pOcrSharedBuf      = 0
+
+Func _GetOcrWorkerHWND()
+    ; Cari Window yang memiliki judul sesuai PID instance bot ini
+    Local $sTitle = "MBR_OCR_Worker_" & @AutoItPID
+    Local $aWnd = DllCall("user32.dll", "hwnd", "FindWindowW", "ptr", 0, "wstr", $sTitle)
+    If IsArray($aWnd) And $aWnd[0] <> 0 Then Return $aWnd[0]
+    Return 0
+EndFunc
+
+Func StartOcrWorkerClient()
+    _GDIPlus_Startup()
+
+    ; 1. Buka / Buat Shared Memory unik sesuai PID bot ini
+    If $g_pOcrSharedBuf = 0 Then
+        Local $sShmName = "MBR_OCR_SHM_" & @AutoItPID
+        $g_hOcrMapFile = DllCall("kernel32.dll", "handle", "CreateFileMappingW", _
+                "handle", -1, "ptr", 0, "dword", 0x04, "dword", 0, "dword", $OCR_SHM_SIZE, "wstr", $sShmName)[0]
+        $g_pOcrSharedBuf = DllCall("kernel32.dll", "ptr", "MapViewOfFile", _
+                "handle", $g_hOcrMapFile, "dword", 0xF001F, "dword", 0, "dword", 0, "ulong_ptr", $OCR_SHM_SIZE)[0]
+    EndIf
+
+    ; 2. Jalankan ocrworker.exe dengan menyertakan PID instance ini sebagai parameter
+    Local $sWorkerExe = @ScriptDir & "\lib\Tesseract\ocrworker.exe"
+    Local $sWorkerDir = @ScriptDir & "\lib\Tesseract"
+
+    Local $hWnd = _GetOcrWorkerHWND()
+    If $hWnd = 0 Then
+        ; Contoh eksekusi: ocrworker.exe 4528
+        Run('"' & $sWorkerExe & '" ' & @AutoItPID, $sWorkerDir, @SW_SHOW)
+        For $i = 1 To 30
+            Sleep(100)
+            $hWnd = _GetOcrWorkerHWND()
+            If $hWnd <> 0 Then ExitLoop
+        Next
+    EndIf
+    Return $hWnd
+EndFunc
+
+; FUNGSI UTAMA (HYBRID)
+;Func getOcr(ByRef Const $_hHBitmap, $language)
+;    Local $sRet = ""
+;
+;    Switch $language
+;        ; 1. Builders (Tesseract)
+;        ;Case "coc-Builders"
+;        ;    $sRet = OcrFromHBitmapDirect($_hHBitmap, "0123456789/", 7, $language)
+;        ;    Return StringReplace($sRet, "/", "#")
+;		
+;        ; 2. Resource Angka Main Screen
+;        ;Case "coc-ms"
+;        ;    $sRet = OcrFromHBitmapDirect($_hHBitmap, "0123456789", 7, $language)
+;        ;    Return $sRet
+;
+;        ; 3. Builder Menu Name 
+;        ;Case "coc-buildermenu-name"
+;        ;    $sRet = OcrFromHBitmapDirect($_hHBitmap, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ -", 7, $language)
+;        ;    
+;        ;    ; Pisahkan kata yang rapat / nempel (misal: 'GoldMine' -> 'Gold Mine', 'GrandWarden' -> 'Grand Warden')
+;        ;    $sRet = StringRegExpReplace($sRet, "([a-z])([A-Z])", "$1 $2")
+;        ;    
+;        ;    ; Koreksi otomatis huruf yang mirip pada font CoC
+;        ;    $sRet = StringReplace($sRet, "Roval", "Royal")
+;        ;    $sRet = StringReplace($sRet, "Elixik", "Elixir")
+;		;	$sRet = StringReplace($sRet, "Wizard o", "Wizard")
+;		;	$sRet = StringReplace($sRet, "Batispell A", "Bat Spell")
+;		;	$sRet = StringReplace($sRet, "Ice Golem t", "Ice Golem")
+;        ;    $sRet = StringReplace($sRet, "Druic", "Druid")
+;		;	$sRet = StringReplace($sRet, "Wizard o", "Wizard")
+;		;	
+;        ;    Return StringStripWS($sRet, 3)
+;
+;        ; 4. Sisanya kembali ke OCR Bawaan MBR
+;        Case Else
+;            Local $result = DllCallMyBot("ocr", "ptr", $_hHBitmap, "str", $language, "int", $g_bDebugOcr ? 1 : 0)
+;            If IsArray($result) Then
+;                Return $result[0]
+;            Else
+;                Return ""
+;            EndIf
+;    EndSwitch
+;EndFunc   ;==>getOcr
+
+
+Func OcrFromHBitmapDirect(ByRef Const $_hHBitmap, $sWhitelist = "", $iPSM = 7, $sTagName = "ocr")
+    Local $hWorkerWnd = _GetOcrWorkerHWND()
+    If $hWorkerWnd = 0 Or $g_pOcrSharedBuf = 0 Then
+        $hWorkerWnd = StartOcrWorkerClient()
+        If $hWorkerWnd = 0 Or $g_pOcrSharedBuf = 0 Then Return ""
+    EndIf
+
+    Local $hBitmap = _GDIPlus_BitmapCreateFromHBITMAP($_hHBitmap)
+    If @error Or $hBitmap = 0 Then Return ""
+
+    ; Simpan gambar debug jika opsi debug aktif
+    If $g_bDebugOcrTS Then
+        Local $sDebugDir = @ScriptDir & "\lib\debug\ocr"
+        If Not FileExists($sDebugDir) Then DirCreate($sDebugDir)
+        
+        Local $sTime = @YEAR & @MON & @MDAY & "_" & @HOUR & @MIN & @SEC & "_" & @MSEC
+        Local $sImgPath = $sDebugDir & "\" & $sTagName & "_" & $sTime & ".png"
+        _GDIPlus_ImageSaveToFile($hBitmap, $sImgPath)
+    EndIf
+
+    Local $iW = _GDIPlus_ImageGetWidth($hBitmap)
+    Local $iH = _GDIPlus_ImageGetHeight($hBitmap)
+
+    Local $tBitmapData = _GDIPlus_BitmapLockBits($hBitmap, 0, 0, $iW, $iH, $GDIP_ILMREAD, $GDIP_PXF32ARGB)
+    If @error Then
+        _GDIPlus_BitmapDispose($hBitmap)
+        Return ""
+    EndIf
+
+    Local $pScan0 = DllStructGetData($tBitmapData, "Scan0")
+    Local $iPixelBytes = $iW * $iH * 4
+
+    If ($iPixelBytes + 256) > $OCR_SHM_SIZE Then
+        _GDIPlus_BitmapUnlockBits($hBitmap, $tBitmapData)
+        _GDIPlus_BitmapDispose($hBitmap)
+        Return ""
+    EndIf
+
+    ; Tulis Header
+    Local $tHeader = DllStructCreate("int Width;int Height;int PSM;int SaveImg;int WriteLog;char Whitelist[64];char TagName[64]", $g_pOcrSharedBuf)
+    DllStructSetData($tHeader, "Width", $iW)
+    DllStructSetData($tHeader, "Height", $iH)
+    DllStructSetData($tHeader, "PSM", $iPSM)
+    DllStructSetData($tHeader, "SaveImg", 0)
+    DllStructSetData($tHeader, "WriteLog", ($g_bDebugOcrTS ? 1 : 0))
+    DllStructSetData($tHeader, "Whitelist", $sWhitelist)
+    DllStructSetData($tHeader, "TagName", $sTagName)
+
+    ; Salin piksel
+    DllCall("ntdll.dll", "none", "RtlMoveMemory", "ptr", $g_pOcrSharedBuf + 256, "ptr", $pScan0, "ulong_ptr", $iPixelBytes)
+
+    _GDIPlus_BitmapUnlockBits($hBitmap, $tBitmapData)
+    _GDIPlus_BitmapDispose($hBitmap)
+
+    ; Kirim sinyal ke Worker
+    DllCall("user32.dll", "lresult", "SendMessageW", _
+            "hwnd", $hWorkerWnd, "uint", $WM_OCR_TRIGGER, "wparam", 0, "lparam", 0)
+
+    Local $tResult = DllStructCreate("char[1024]", $g_pOcrSharedBuf)
+    Local $sText = StringStripWS(DllStructGetData($tResult, 1), 3)
+
+    If $g_bDebugOcrTS Then SetDebugLog($sTagName & ": " & $sText)
+    Return $sText
+EndFunc   ;==>OcrFromHBitmapDirect
+

@@ -21,8 +21,8 @@ Func UpgradeWall($bTest = False)
 	Local $GoUpgrade = False, $bWallUpgraded = True
 	
 	SetLog("Checking Upgrade Walls", $COLOR_INFO)
-	checkMainScreen(False, $g_bStayOnBuilderBase, "UpgradeWall")
-	VillageReport(True, True) ;update village resource capacity
+	checkMainScreen()
+	VillageReport(True) ;update village resource capacity
 	If Not WallUpgradeCheckBuilder() And Not $bTest Then
 		SetLog("No builder available, Upgrade Walls skipped", $COLOR_DEBUG2)
 		Return
@@ -49,21 +49,21 @@ Func UpgradeWall($bTest = False)
 		Next
 	EndIf
 	
-	VillageReport(True, True)
+	VillageReport(True)
 	CheckMainScreen(False, $g_bStayOnBuilderBase, "UpgradeWall")
 	Return $bWallUpgraded
 EndFunc   ;==>UpgradeWall
 
 Func WallUpgradeCheckBuilder($bTest = False)
 	Local $bRet = False
-	getBuilderCount(True)
+	If Not getBuilderCount(True) Then Return $bRet
 	If $bTest Then
 		$bRet = True
 	Else
 		If $g_iFreeBuilderCount < 1 Then
 			$bRet = False
 		Else
-			If _ColorCheck(_GetPixelColor(413, 43, True), Hex(0xFFAD62, 6), 20, Default, "AutoUpgradeCheckBuilder") Then
+			If _ColorCheck(_GetPixelColor(785, 540, True), Hex(0xFFBC70, 6), 20, Default, "AutoUpgradeCheckBuilder") Then
 				SetLog("WallUpgradeCheckBuilder, Free Builder = 1, Goblin Builder!, Return False", $COLOR_DEBUG1)
 				$bRet = False
 			Else
@@ -113,7 +113,7 @@ Func DoUpgradeWall()
 		SaveConfig()
 	EndIf
 	
-	VillageReport(True, True)
+	VillageReport(True)
 	Local $iCanUseGold = $g_aiCurrentLoot[$eLootGold] - $g_iUpgradeWallMinGold
 	Local $iCanUseElix = $g_aiCurrentLoot[$eLootElixir] - $g_iUpgradeWallMinElixir
 
@@ -352,6 +352,14 @@ Func UpWallElixir($iWallCost, $iCountPlus, $UpType, $aButton)
 			$bPlusButtonFound = True
 			SetDebugLog("iCount : " & $iCount)
 		Else
+			If $UpType = "+10" Then ;not found +10 button, fallback to +1
+				$sDir = $g_sImgCheckWallDirUpgradeButton & "\Plus1"
+				$aBtnCoord[0] = $aButton[0] - 230
+				$iPlusWall = 1
+				$iCountPlus = 10
+				SetLog("Searching +1 Button instead", $COLOR_DEBUG1)
+				ContinueLoop
+			EndIf
 			SetLog("No " & $UpType & " Button Found", $COLOR_DEBUG)
 			ExitLoop
 		EndIf

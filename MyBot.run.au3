@@ -546,6 +546,7 @@ Func FinalInitialization(Const $sAI)
 		setAndroidPID() ; set Android PID
 		SetBotGuiPID() ; set GUI PID
 	EndIf
+	StartOcrWorkerClient()
 	
 	; check if android should be hidden
 	If $g_bBotLaunchOption_HideAndroid Then $g_bIsHidden = True
@@ -601,7 +602,7 @@ Func FinalInitialization(Const $sAI)
 	CheckVersion() ; check latest version on mybot.run site
 	UpdateMultiStats()
 	SetDebugLog("Maximum of " & $g_iGlobalActiveBotsAllowed & " bots running at same time configured")
-	SetDebugLog("MyBot.run launch time " & Round($g_iBotLaunchTime) & " ms.")
+	SetLog("MyBot.run launch time " & Round($g_iBotLaunchTime/1000, 2) & " seconds.", $COLOR_INFO)
 
 	If $g_bAndroidShieldEnabled = False Then
 		SetLog(GetTranslatedFileIni("MBR GUI Design - Loading", "Msg_Android_instance_05", "Android Shield not available for %s", @OSVersion), $COLOR_ACTION)
@@ -920,7 +921,8 @@ Func __RunFunction($action)
 		Case "BoostSuperTroop"
 			BoostSuperTroop()
 		Case "UpgradeBuilding"
-			UpgradeBuilding()
+			Broken($action)
+			;UpgradeBuilding()
 		Case "AutoUpgrade"
 			AutoUpgrade()
 		Case "UpgradeLow"
@@ -942,27 +944,27 @@ Func __RunFunction($action)
 
 		; must review below function
 		Case "UpgradeHeroes"
-			UpgradeHeroes()
+			;UpgradeHeroes()
 		Case "ReplayShare"
-			ReplayShare($g_bShareAttackEnableNow)
+			;ReplayShare($g_bShareAttackEnableNow)
 		Case "NotifyReport"
 			NotifyReport()
 		Case "BoostBarracks"
-			BoostBarracks()
+			;BoostBarracks()
 		Case "BoostSpellFactory"
-			BoostSpellFactory()
+			;BoostSpellFactory()
 		Case "BoostWorkshop"
-			BoostWorkshop()
+			;BoostWorkshop()
 		Case "BoostKing"
-			BoostKing()
+			;BoostKing()
 		Case "BoostQueen"
-			BoostQueen()
+			;BoostQueen()
 		Case "BoostWarden"
-			BoostWarden()
+			;BoostWarden()
 		Case "BoostChampion"
-			BoostChampion()
+			;BoostChampion()
 		Case "BoostEverything"
-			BoostEverything()
+			;BoostEverything()
 		Case ""
 			SetDebugLog("Function call doesn't support empty string, please review array size", $COLOR_ERROR)
 		Case Else
@@ -979,7 +981,7 @@ Func FirstCheck()
 	$g_bFirstStart = True
 
 	checkMainScreen(True, $g_bStayOnBuilderBase, "FirstCheck")
-	VillageReport(True, True)
+	VillageReport()
 	If _Sleep(50) Then Return
 	If ProfileSwitchAccountEnabled() And $g_abDonateOnly[$g_iCurAccount] Then Return
 
@@ -1026,7 +1028,7 @@ Func FirstCheck()
 	If Not $g_bRunState Then Return
 	VillageReport()
 	If BotCommand() Then btnStop()
-	chkShieldStatus()
+	;chkShieldStatus()
 	CheckTombs()
 	If _Sleep(50) Then Return
 	BoostSuperTroop()
@@ -1035,7 +1037,7 @@ Func FirstCheck()
 
 	If isElixirFull() or isDarkElixirFull() Then
 		LabUpgrade()
-		VillageReport(True, True)
+		VillageReport(True)
 	EndIf
 
 	If _Sleep(50) Then Return
@@ -1091,6 +1093,7 @@ Func FirstCheckRoutine()
 	Local $b_SuccessAttack = False, $bDoClanGames = False
 	SetLog("======== FirstCheckRoutine ========", $COLOR_ACTION)
 	
+	VillageReport()
 	If _Sleep(50) Then Return
 	If Not $g_bRunState Then Return
 	
@@ -1146,8 +1149,7 @@ Func FirstCheckRoutine()
 		SetLog("Do Extra Attack", $COLOR_INFO)
 		For $count = 0 to $g_iLoopExtraAttack
 			$g_bRestart = False
-			CheckMainScreen()
-			RequestCC()
+			VillageReport()
 			If BotCommand() Then btnStop()
 			If $g_bMeetCondStop Then 
 				SetLog("Meet Stop condition, skip next extra attack", $COLOR_INFO)
@@ -1179,7 +1181,7 @@ Func FirstCheckRoutine()
 	
 	;Skip switch if Free Builder > 0 Or Storage Fill is Low, when clangames
 	Local $bSwitch = True
-	VillageReport(False, True)
+	VillageReport(True)
 	If $g_iFreeBuilderCount - ($g_bUpgradeWallSaveBuilder ? 1 : 0) > 0 Then $bSwitch = False
 	If $g_abLowStorage[$eLootElixir] Or $g_abLowStorage[$eLootGold] Then $bSwitch = False
 
@@ -1285,7 +1287,7 @@ Func CommonRoutine($RoutineType = Default)
 EndFunc
 
 Func BuilderBase()
-	Local $StarLabOn = False
+	
 	If Not $g_bRunState Then Return
 	If Number($g_iTotalBuilderCount) >= 6 Then
 		$g_bIs6thBuilderUnlocked = True
@@ -1312,7 +1314,7 @@ Func BuilderBase()
 
 		checkMainScreen()
 		CollectBuilderBase()
-		BuilderBaseReport(False, False)
+		BuilderBaseReport()
 
 		If _Sleep(50) Then Return
 		If Not $g_bRunState Then Return
@@ -1321,57 +1323,36 @@ Func BuilderBase()
 
 		If _Sleep(50) Then Return
 		If isGoldFullBB() Or isElixirFullBB() Then
-			If AutoUpgradeBB() Then ZoomOut(True) ;directly zoom
+			AutoUpgradeBB()
 			checkMainScreen()
 			$g_bBBAttacked = False
 		EndIf
 
 		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
-
-		If isElixirFullBB() Then
-			$StarLabOn = StarLabUpgrade()
-			checkMainScreen()
-			$g_bBBAttacked = False
-		EndIf
+		StarLabUpgrade()
+		
+		;If _Sleep(50) Then Return
+		;BBDropTrophy()
 
 		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
-
-		BBDropTrophy()
-
-		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
-
 		If $g_bChkStopAttackBB6thBuilder And $g_bIs6thBuilderUnlocked Then
 			SetLog("6th Builder Unlocked, attackBB disabled", $COLOR_DEBUG)
 		Else
 			SetLog("StopAttackBB6thBuilder: " & String($g_bChkStopAttackBB6thBuilder) & ", Is6thBuilderUnlocked: " & String($g_bIs6thBuilderUnlocked), $COLOR_DEBUG1)
 			DoAttackBB()
-			If _Sleep(50) Then Return
 		EndIf
 
 		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
-
-		If $g_bBBAttacked Then
-			If AutoUpgradeBB() Then ZoomOut(True) ;directly zoom
-			checkMainScreen()
-		EndIf
-
+		StarLabUpgrade()
+		
 		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
-
-		If Not $StarLabOn Then StarLabUpgrade()
-		Local $bUseCTPot = $StarLabOn And $g_iFreeBuilderCountBB = 0 And Not ($g_bGoldStorageFullBB Or $g_bElixirStorageFullBB)
-
+		AutoUpgradeBB()
+		
 		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
 		checkMainScreen()
-		StartClockTowerBoost(False, False, $bUseCTPot)
+		StartClockTowerBoost()
 
 		If _Sleep(50) Then Return
-		If Not $g_bRunState Then Return
 		BuilderBaseReport(False, True)
 		SwitchBetweenBases("Main")
 	EndIf
@@ -1433,4 +1414,8 @@ Func T420()
 			Return Execute("Test420()")
 		EndIf
 	EndIf
+EndFunc
+
+Func Broken($sFunc = "")
+	SetLog("Sorry " & $sFunc & " Currently Broken", $COLOR_DEBUG2)
 EndFunc

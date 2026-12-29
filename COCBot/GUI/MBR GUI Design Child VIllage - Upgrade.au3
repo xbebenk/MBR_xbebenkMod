@@ -23,8 +23,8 @@ Global $g_hChkAutoLabUpgrades = 0, $g_hCmbLaboratory = 0, $g_hLblNextUpgrade = 0
 Global $g_hChkUpgradeKing = 0, $g_hChkUpgradeQueen = 0, $g_hChkUpgradeWarden = 0, $g_hPicChkKingSleepWait = 0, $g_hPicChkQueenSleepWait = 0, $g_hPicChkWardenSleepWait = 0
 Global $g_hCmbHeroReservedBuilder = 0, $g_hLblHeroReservedBuilderTop = 0, $g_hLblHeroReservedBuilderBottom = 0
 Global $g_hChkUpgradeChampion = 0, $g_hPicChkChampionSleepWait = 0, $g_hBtnHeroEquipment = 0
-Global $g_hGUI_HeroEquipment = 0, $g_hBtnHeroEquipmentClose = 0
-Global $g_hChkUpgradePets[$ePetCount], $g_hChkSortPetUpgrade = 0, $g_hCmbSortPetUpgrade = 0, $g_hChkSyncSaveDE = 0
+Global $g_hChkUpgradeEquipment = 0, $g_hChkSortUpgradeEquipment = 0, $g_hCmbSortUpgradeEquipment = 0
+Global $g_hChkUpgradePets = 0, $g_hChkSortPetUpgrade = 0, $g_hCmbSortPetUpgrade = 0, $g_hChkUsePetPotion = 0
 
 ; Buildings
 Global $g_hChkUpgrade[$g_iUpgradeSlots] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -85,7 +85,6 @@ Func CreateVillageUpgrade()
 	
 		;other gui (new dialog window)
 		CreateRushTHOption()
-		CreateHeroEquipment()
 	
 	GUICtrlCreateTabItem("")
 
@@ -264,179 +263,47 @@ Func CreateHeroesSubTab()
 			GUICtrlSetOnEvent(-1, "cmbHeroReservedBuilder")
 		$g_hLblHeroReservedBuilderBottom = GUICtrlCreateLabel(GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "LblHeroReservedBuilderBottom", "builder/s for hero upgrade"), $x + 95, $y + 15, -1, -1)
 	
-		$g_hBtnHeroEquipment = GUICtrlCreateButton("Hero Equipment", $x + 250, $y + 15, -1, -1)
-		GUICtrlSetOnEvent(-1, "BtnHeroEquipment")
-	
 	GUICtrlCreateGroup("", -99, -99, 1, 1)
 	
-; Pets
+	; Blacksmith
 	Local $x = 25, $y = 180
-	GUICtrlCreateGroup(GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Pets", "LblAutoUpgrading_02", "Pets Upgrade :"), $x - 20, $y -20, $g_iSizeWGrpTab3 - 2, 240)
-		$g_hChkUpgradePets[$ePetLassi] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradeLassi_Info_01", "Enable upgrading of your Pet, Lassi, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-		_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetLassi, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-
-	$x += 95
-		$g_hChkUpgradePets[$ePetElectroOwl] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradeElectroOwl_Info_01", "Enable upgrading of your Pet, Electro Owl, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-		_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetElectroOwl, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-
-	$x += 95
-		$g_hChkUpgradePets[$ePetMightyYak] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradeMightyYak_Info_01", "Enable upgrading of your Pet, Mighty Yak, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-			GUICtrlSetColor ( -1, $COLOR_ERROR )
-			_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetMightyYak, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-
-	$x += 95
-		$g_hChkUpgradePets[$ePetUnicorn] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradeUnicorn_Info_01", "Enable upgrading of your Pet, Unicorn, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-			GUICtrlSetColor ( -1, $COLOR_ERROR )
-			_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetUnicorn, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-			
-	;----------------------------------------------NEW
-	$x = 25
-	$y += 80
-		$g_hChkUpgradePets[$ePetFrosty] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradeFrosty_Info_01", "Enable upgrading of your Pet, Frosty, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-		_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetFrosty, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-
-	$x += 95
-		$g_hChkUpgradePets[$ePetDiggy] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradeDiggy_Info_01", "Enable upgrading of your Pet, Diggy, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-		_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetDiggy, $x + 18, $y + 2, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-
-	$x += 95
-		$g_hChkUpgradePets[$ePetPoisonLizard] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradePoisonLizard_Info_01", "Enable upgrading of your Pet, Poison Lizard, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-			GUICtrlSetColor ( -1, $COLOR_ERROR )
-			_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetPoisonLizard, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
-
-	$x += 95
-		$g_hChkUpgradePets[$ePetPhoenix] = GUICtrlCreateCheckbox("", $x, $y + 25, 17, 17)
-			$sTxtTip = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Heroes", "ChkUpgradePhoenix_Info_01", "Enable upgrading of your Pet, Phoenix, when you have enough Dark Elixir")
-			_GUICtrlSetTip(-1, $sTxtTip)
-			GUICtrlSetOnEvent(-1, "chkUpgradePets")
-			GUICtrlSetColor ( -1, $COLOR_ERROR )
-			_GUICtrlCreateIcon($g_sLibIconPath, $eIcnPetPhoenix, $x + 18, $y, 64, 64)
-			_GUICtrlSetTip(-1, $sTxtTip)
+	GUICtrlCreateGroup("Blacksmith", $x - 20, $y -20, $g_iSizeWGrpTab3 - 2, 100)
+	$x = 20
+		$g_hChkUpgradeEquipment = GUICtrlCreateCheckbox("Enable Equipment Upgrade", $x, $y, -1, -1)
+			GUICtrlSetOnEvent(-1, "ChkUpgradeEquipment")
 
 	$x = 20
-	$y += 75
+	$y += 25
+		$g_hChkSortUpgradeEquipment = GUICtrlCreateCheckbox("Sort Equipment Upgrade By:", $x, $y, -1, -1)
+		GUICtrlSetOnEvent(-1, "SortEquipmentUpgrade")
+		$g_hCmbSortUpgradeEquipment = GUICtrlCreateCombo("", $x + 155, $y, 120, 18, BitOR($CBS_DROPDOWNLIST, $CBS_AUTOHSCROLL))
+		GUICtrlSetOnEvent(-1, "SortEquipmentUpgrade")
+		Local $sCmbTxt = "Any|Equipped"
+		GUICtrlSetData(-1, $sCmbTxt, "Equipped")
+		
+	GUICtrlCreateGroup("", -99, -99, 1, 1)
+	
+	; Pets
+	Local $x = 25, $y = 290
+	GUICtrlCreateGroup("PetsHouse", $x - 20, $y -20, $g_iSizeWGrpTab3 - 2, 100)
+	$x = 20
+		$g_hChkUpgradePets = GUICtrlCreateCheckbox("Enable Pet Upgrade", $x, $y, -1, -1)
+			GUICtrlSetOnEvent(-1, "chkUpgradePets")
+
+	$x = 20
+	$y += 25
 		$g_hChkSortPetUpgrade = GUICtrlCreateCheckbox(GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Pets", "ChkSortPetUpgrade", "Sort Pet Upgrade By:"), $x, $y, -1, -1)
 		GUICtrlSetOnEvent(-1, "SortPetUpgrade")
 		$g_hCmbSortPetUpgrade = GUICtrlCreateCombo("", $x + 120, $y, 120, 18, BitOR($CBS_DROPDOWNLIST, $CBS_AUTOHSCROLL))
-		Local $sCmbTxt = "Lower Level|Lower Cost"
-		GUICtrlSetData(-1, $sCmbTxt, "Lower Cost")
+		Local $sCmbTxt = "Lower Cost|Higher Cost|Assigned"
+		GUICtrlSetData(-1, $sCmbTxt, "Assigned")
 		GUICtrlSetOnEvent(-1, "SortPetUpgrade")
-	$y += 23
-		$g_hChkSyncSaveDE = GUICtrlCreateCheckbox(GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Pets", "ChkSortPetUpgrade", "Sync Save DE with AutoUpgrade"), $x, $y, -1, -1)
+	
+	$y += 25	
+		$g_hChkUsePetPotion = GUICtrlCreateCheckbox("Use Pet Potion", $x, $y, -1, -1)
+		GUICtrlSetOnEvent(-1, "ChkUsePetPotion")
 	GUICtrlCreateGroup("", -99, -99, 1, 1)
 EndFunc   ;==>CreateHeroesSubTab
-
-Func CreateHeroEquipment()
-	Local $x = 20, $y = 5
-	$g_hGUI_HeroEquipment = _GUICreate(GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "GUI_Equipment", "Hero Equipment"), $_GUI_MAIN_WIDTH - 4, $_GUI_MAIN_HEIGHT - 100, $g_iFrmBotPosX, $g_iFrmBotPosY + 80, $WS_DLGFRAME, -1, $g_hFrmBot)
-	
-	GUICtrlCreateIcon($g_sLibIconPath, $eIcnBlacksmith, $x - 10, $y + 5, 48, 48)
-	$g_hChkCustomEquipmentOrderEnable = GUICtrlCreateCheckbox(GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "ChkCustomEquipmentEnable", "Auto Equipment Upgrades"), $x + 50, $y + 5, -1, -1)
-	GUICtrlSetState(-1, $GUI_UNCHECKED)
-	_GUICtrlSetTip(-1, GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "ChkCustomEquipmentEnable_Info_01", "Enable to select a custom equipment upgrade order"))
-	GUICtrlSetOnEvent(-1, "chkEquipmentOrder")
-	
-	$y = 40
-	$g_hChkMinOreUpgrade = GUICtrlCreateCheckbox(GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "ChkMinOreUpgrade", "Only Upgrade Equipment when Shiny Ore >"), $x + 50, $y, -1, -1)
-	GUICtrlSetOnEvent(-1, "ChkMinOreUpgrade")
-	$g_hTxtMinOreUpgrade = GUICtrlCreateInput("", $x + 280, $y + 2, 50, 18, BitOR($GUI_SS_DEFAULT_INPUT, $ES_RIGHT, $ES_NUMBER))
-
-	Local $sComboData = ""
-	For $t = 0 To UBound($g_asEquipmentOrderList) - 1
-		$sComboData &= $g_asEquipmentOrderList[$t][0] & "|"
-	Next
-
-	Local $txtEquipmentOrder = GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "TxtEquipmentOrder", "Select Equipment To Upgrade In Position ")
-
-	; Create ComboBox(es) for selection of troop training order
-	$x = 10
-	$y = 70
-	For $z = 0 To UBound($g_ahCmbEquipmentOrder) - 1
-		If $z < 5 Then
-			$g_hChkCustomEquipmentOrder[$z] = GUICtrlCreateCheckbox("", $x + 15, $y, -1, 20)
-			GUICtrlSetState(-1, $GUI_UNCHECKED)
-			_GUICtrlSetTip(-1, GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "ChkCustomEquipmentOrder_Info_01", "Enable or disable a custom equipment upgrade"))
-			$g_ahCmbEquipmentOrder[$z] = GUICtrlCreateCombo("", $x + 35, $y, 120, 25, BitOR($CBS_DROPDOWNLIST + $WS_VSCROLL, $CBS_AUTOHSCROLL))
-			GUICtrlSetOnEvent(-1, "GUIRoyalEquipmentOrder")
-			GUICtrlSetData(-1, $sComboData, "")
-			_GUICtrlSetTip(-1, $txtEquipmentOrder & $z + 1)
-			$g_ahImgEquipmentOrder[$z] = _GUICtrlCreateIcon($g_sLibIconPath, $eIcnOptions, $x + 160, $y - 2, 24, 24)
-			$g_ahImgEquipmentOrder2[$z] = _GUICtrlCreateIcon($g_sLibIconPath, $eIcnOptions, $x + 190, $y - 2, 24, 24)
-			$y += 25 ; move down to next combobox location
-		EndIf
-		
-		If $z = 5 Then
-			$x = 240
-			$y = 70
-		EndIf
-		
-		If $z >= 5 Then
-			$g_hChkCustomEquipmentOrder[$z] = GUICtrlCreateCheckbox("", $x + 15, $y, -1, 20)
-			GUICtrlSetState(-1, $GUI_UNCHECKED)
-			_GUICtrlSetTip(-1, GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "ChkCustomEquipmentOrder_Info_01", "Enable or disable a custom equipment upgrade"))
-			$g_ahCmbEquipmentOrder[$z] = GUICtrlCreateCombo("", $x + 35, $y, 120, 25, BitOR($CBS_DROPDOWNLIST + $WS_VSCROLL, $CBS_AUTOHSCROLL))
-			GUICtrlSetOnEvent(-1, "GUIRoyalEquipmentOrder")
-			GUICtrlSetData(-1, $sComboData, "")
-			_GUICtrlSetTip(-1, $txtEquipmentOrder & $z + 1)
-			$g_ahImgEquipmentOrder[$z] = _GUICtrlCreateIcon($g_sLibIconPath, $eIcnOptions, $x + 160, $y - 2, 24, 24)
-			$g_ahImgEquipmentOrder2[$z] = _GUICtrlCreateIcon($g_sLibIconPath, $eIcnOptions, $x + 190, $y - 2, 24, 24)
-			$y += 25 ; move down to next combobox location
-		EndIf
-		If $z = 9 Then ExitLoop
-	Next
-
-	$x = 160
-	$y = 505
-	$g_hBtnRegularOrder = GUICtrlCreateButton(GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnRegularOrder", "Sort in Original Order"), $x, $y, 130, 20)
-	_GUICtrlSetTip(-1, GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnRegularOrder_Info_01", "Push button to sort equipment in original order"))
-	GUICtrlSetOnEvent(-1, "btnRegularOrder")
-
-	$x = 80
-	$y = 530
-	$g_hBtnRemoveEquipment = GUICtrlCreateButton(GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnRemoveEquipment", "Empty Equipment List"), $x - 6, $y, 130, 20)
-	_GUICtrlSetTip(-1, GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnRemoveEquipment_Info_01", "Push button to remove all equipment from list and start over"))
-	GUICtrlSetOnEvent(-1, "btnRemoveEquipment")
-
-	$x += 155
-	$g_hBtnEquipmentOrderSet = GUICtrlCreateButton(GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnEquipmentOrderSet", "Apply New Order"), $x - 6, $y, 96, 20)
-	_GUICtrlSetTip(-1, GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnEquipmentOrderSet_Info_01", "Push button when finished selecting custom equipment upgrading order") & @CRLF & _
-			GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnEquipmentOrderSet_Info_02", "Icon changes color based on status: Red= Not Set, Green = Order Set") & @CRLF & _
-			GetTranslatedFileIni("MBR GUI Design Child Attack - Equipment", "BtnEquipmentOrderSet_Info_03", "When not all equipment slots are filled, will use random equipment order in empty slots!"))
-	GUICtrlSetOnEvent(-1, "btnEquipmentOrderSet")
-	$g_ahImgEquipmentOrderSet = _GUICtrlCreateIcon($g_sLibIconPath, $eIcnSilverStar, $x + 100, $y, 18, 18)
-
-	$y = 530
-	$g_hBtnHeroEquipmentClose = GUICtrlCreateButton("Close", 400, $y, 60, 25)
-	GUICtrlSetOnEvent(-1, "CloseHeroEquipment")
-EndFunc   ;==>CreateHeroEquipment
 
 Func CreateBuildingsSubTab()
 	Local $sTxtShowType = GetTranslatedFileIni("MBR GUI Design Child Village - Upgrade_Buildings", "TxtShowType", "This shows type of upgrade, click to show location")

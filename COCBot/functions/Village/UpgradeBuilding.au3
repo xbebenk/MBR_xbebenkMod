@@ -47,14 +47,14 @@ Func UpgradeBuilding($bTest = False)
 
 	SetLog("Checking Upgrades", $COLOR_INFO)
 
-	VillageReport(True, True) ; Get current loot available after training troops and update free builder status
+	VillageReport(True) ; Get current loot available after training troops and update free builder status
 	$iAvailGold = Number($g_aiCurrentLoot[$eLootGold])
 	$iAvailElixir = Number($g_aiCurrentLoot[$eLootElixir])
 	$iAvailDark = Number($g_aiCurrentLoot[$eLootDarkElixir])
 	
 	Local $SkipWallReserve = False
 	If $g_bUseWallReserveBuilder And $g_bUpgradeWallSaveBuilder And $g_bAutoUpgradeWallsEnable And $g_iFreeBuilderCount = 1 And Not $bTest Then
-		ClickMainBuilder()
+		OpenMainBuilder()
 		SetLog("Checking current upgrade", $COLOR_INFO)
 		If QuickMIS("BC1", $g_sImgAUpgradeHour, 370, 105, 440, 140) Then
 			Local $sUpgradeTime = getBuilderLeastUpgradeTime($g_iQuickMISX - 50, $g_iQuickMISY - 8)

@@ -90,7 +90,6 @@ Func ReferenceFunctions()
 	WinGetPos2(0)
 	ControlGetPos2(0, 0, 0)
 	WindowSystemMenu(0, 0)
-	IsMainChatOpenPage()
 	getOcrOverAllDamage(0, 0)
 	returnAllMatches(0)
 	returnLowestLevelSingleMatch(0)
@@ -102,9 +101,6 @@ Func ReferenceFunctions()
 	ConfigureSharedFolderBlueStacks5()
 	; DonateCC.au3
 	getChatString(0, 0, 0)
-	getChatStringChinese(0, 0)
-	getChatStringKorean(0, 0)
-	getChatStringPersian(0, 0)
 EndFunc   ;==>ReferenceFunctions
 
 Func ReferenceGlobals()

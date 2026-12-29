@@ -31,6 +31,7 @@ Func _checkObstacles($bBuilderBase = False) ;Checks if something is in the way f
 	
 	checkObstacles_Network()
 	CheckAndroidReboot()
+	CheckNewUI()
 	
 	If Not $g_bRunState Then Return
 	If IsProblemAffect() Then
@@ -78,7 +79,14 @@ Func _checkObstacles($bBuilderBase = False) ;Checks if something is in the way f
 			Return True
 		EndIf
 		
-		;3- AnyoneThere, Connection Lost, OoS, RateNever
+		;3- Game Update
+		If QuickMIS("BC1", $g_sImgUpdateCoC, 250, 280, 300, 305) Then; UpdateCoC
+			SetLog("Good News, Updates available!", $COLOR_INFO)
+			$msg = "Game Update is required, Bot must stop!"
+			Return checkObstacles_StopBot($msg) ; stop bot
+		EndIf
+		
+		;4- AnyoneThere, Connection Lost, OoS, RateNever
 		Select
 			Case QuickMIS("BC1", $g_sImgAnyoneThere, 220, 270, 440, 340) ;AnyoneThere
 				SetLog("Village was Inactive, Reloading CoC", $COLOR_ERROR)
@@ -98,10 +106,6 @@ Func _checkObstacles($bBuilderBase = False) ;Checks if something is in the way f
 				PureClick(200, 400)
 				If _Sleep(2000) Then Return
 				Return True
-			Case QuickMIS("BC1", $g_sImgUpdateCoC, 250, 280, 300, 305) ; UpdateCoC
-				SetLog("Good News, Updates available!", $COLOR_INFO)
-				$msg = "Game Update is required, Bot must stop!"
-				Return checkObstacles_StopBot($msg) ; stop bot
 			Case Else
 				;  Add check for game update and Rate CoC error messages
 				If $g_bDebugImageSave Then SaveDebugImage("ChkObstaclesReloadMsg_", False) ; debug only
@@ -291,7 +295,6 @@ Func _checkObstacles($bBuilderBase = False) ;Checks if something is in the way f
 	EndIf
 	
 	If Not $g_bRunState Then Return
-	;CheckPetHouseTutorial()
 	CheckBuilderHutTutorial()
 	
 	If Not $g_bRunState Then Return
@@ -381,8 +384,13 @@ Func PlacedOnLeague()
 		$bRet = True
 	EndIf
 	
-	;check if we have chest to open
-	If QuickMIS("BC1", $g_sImgChestPage, 270, 190, 300, 220) And QuickMIS("BC1", $g_sImgChestPage, 355, 485, 380, 520) Then ;check image torch and hammer
+	; check if we have chest to open
+	; check image torch and hammer
+	Local $bTorch = False, $bTile1 = False, $bTile2 = False
+	$bTorch = QuickMIS("BC1", $g_sImgChestPage, 270, 190, 300, 220)
+	$bTile1 = QuickMIS("BC1", $g_sImgChestPage, 575, 465, 600, 500)
+	$bTile2 = QuickMIS("BC1", $g_sImgChestPage, 595, 375, 615, 410)
+	If ($bTorch And $bTile1) Or ($bTorch And $bTile2) Then 
 		SetLog("You have Chest to open", $COLOR_DEBUG2)
 		RewardChest()
 		$bRet = True
@@ -743,69 +751,6 @@ Func CheckHeroHallTutor()
 	EndIf
 	
 	Return $bRet
-EndFunc
-
-Func CheckPetHouseTutorial()
-	Local $TmpX = 0, $TmpY = 0, $aPetHouse
-	If $g_iTownHallLevel < 14 Then Return
-	
-	If QuickMIS("BC1", $g_sImgOrangeBuilding, 60, 60, 800, 530) Then
-		$TmpX = $g_iQuickMISX
-		$TmpY = $g_iQuickMISY
-		If $TmpX < 70 Or $TmpY < 70 Or $TmpX > 770 Or $TmpY > 500 Then Return
-		If QuickMIS("BC1", $g_sImgPetHouse, $TmpX - 40, $TmpY, $TmpX + 40, $TmpY + 60) Then
-			SetLog("Found PetHouse Tutorial Arrow", $COLOR_SUCCESS)
-			Click($g_iQuickMISX, $g_iQuickMISY)
-			If _Sleep(3000) Then Return
-			If WaitforPixel(115, 540, 116, 541, "326C52", 20, 2) Then Click(115, 540)
-			
-			For $i = 1 To 10
-				SetLog("Handling Tutorial chat1 : #" & $i, $COLOR_ACTION)
-				If WaitforPixel(115, 540, 116, 541, "326C52", 20, 2) Then
-					SetLog("Found Tutorial chat", $COLOR_SUCCESS)
-					Click(115, 540)
-					If _Sleep(3000) Then Return
-				EndIf
-				If IsPetHousePage() Then 
-					SetLog("Found PetHouse Window", $COLOR_SUCCESS)
-					ExitLoop
-				EndIf
-				FindPetsButton()
-				If _Sleep(1000) Then Return
-			Next
-			
-			For $i = 1 To 10
-				SetLog("Handling Tutorial chat2 : #" & $i, $COLOR_ACTION)
-				If QuickMIS("BC1", $g_sImgOrangeBuilding, 30, 330, 150, 450) Then
-					If QuickMIS("BFI", $g_sImgPetHouse & "PlusSign*", 50, 410, 110, 470) Then
-						SetLog("Found Lassi assign button", $COLOR_SUCCESS)
-						Click($g_iQuickMISX, $g_iQuickMISY)
-						If _Sleep(1000) Then Return
-					EndIf
-				EndIf
-				
-				If QuickMIS("BFI", $g_sImgPetHouse & "Hero*", 30, 260, 360, 350) Then 
-					Click($g_iQuickMISX, $g_iQuickMISY)
-					If _Sleep(3000) Then Return
-				EndIf
-				
-				If WaitforPixel(115, 540, 116, 541, "326C52", 20, 2) Then
-					SetLog("Found Tutorial chat", $COLOR_SUCCESS)
-					Click(115, 540)
-					If _Sleep(3000) Then Return
-				EndIf
-
-				If IsPetHousePage() Then 
-					SetLog("Found PetHouse Window", $COLOR_SUCCESS)
-					If _Sleep(1000) Then Return
-					ClickAway()
-					ExitLoop
-				EndIf
-				If _Sleep(1000) Then Return
-			Next
-			
-		EndIf
-	EndIf
 EndFunc
 
 Func CheckBuilderHutTutorial()
@@ -1232,5 +1177,22 @@ Func BBTutorial($x = 170, $y = 560)
 		SetLog("CONGRATULATIONS!, Successfully Open BuilderBase", $COLOR_SUCCESS)
 		ZoomOut()
 		Return True
+	EndIf
+EndFunc
+
+Func CheckNewUI()
+	Local $bRet = False
+	If Not _ColorCheck(_GetPixelColor(753, 594, True), Hex(0xFCC610, 6), 10, Default, "Orange Build Button") And _
+		_ColorCheck(_GetPixelColor(220, 440, True), Hex(0xFFFFFF, 6), 10, Default, "White Tutor chat popup") Then 
+		Click($aBuildButton[0], $aBuildButton[1], 1, 0, "Click Build button")
+		CloseBuilderMenu()
+	EndIf
+	Return $bRet
+EndFunc
+
+Func CloseBuilderMenu()
+	If WaitforPixel(835, 35, 836, 35, "D0151A", 20, 2) Then
+		Click(835, 35, 1, 0, "Click Close Builder Menu")
+		If _Sleep(500) Then Return
 	EndIf
 EndFunc
